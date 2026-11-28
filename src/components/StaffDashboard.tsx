@@ -117,7 +117,7 @@ interface StaffData {
   };
 }
 
-const MANDATORY_CATS = new Set(['bbm', 'perawatan_kendaraan', 'material_operasional']);
+const MANDATORY_CATS = new Set(['perawatan_kendaraan', 'material_operasional']);
 
 function formatRp(n: number | string) {
   return `Rp ${Math.round(Number(n || 0)).toLocaleString('id-ID')}`;
@@ -535,7 +535,7 @@ export default function StaffDashboard({
             <div className="border-b pb-2">
               <h3 className="font-bold text-base text-rose-800">4. Input Pengeluaran Operasional Staff</h3>
               <p className="text-xs text-slate-500">
-                Kategori BBM, Perawatan Kendaraan, dan Material Pabrik wajib melampirkan foto bukti nota.
+                Kategori Perawatan Kendaraan dan Material Pabrik wajib melampirkan foto bukti nota; BBM bersifat opsional.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -551,7 +551,7 @@ export default function StaffDashboard({
                   onChange={(e) => setExpCategory(e.target.value)}
                   className="w-full border rounded-lg p-2 text-sm"
                 >
-                  <option value="bbm">BBM (Wajib Foto)</option>
+                  <option value="bbm">BBM (Opsional)</option>
                   <option value="perawatan_kendaraan">Perawatan Kendaraan (Wajib Foto)</option>
                   <option value="material_operasional">Pembelian Material Pabrik (Wajib Foto)</option>
                   <option value="konsumsi">Konsumsi Harian (Opsional)</option>

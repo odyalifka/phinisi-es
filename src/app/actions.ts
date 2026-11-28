@@ -14,7 +14,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 const SIZES = ['5kg', '10kg', '20kg'] as const;
-const MANDATORY_RECEIPT_CATEGORIES = new Set(['bbm', 'perawatan_kendaraan', 'material_operasional']);
+const MANDATORY_RECEIPT_CATEGORIES = new Set(['perawatan_kendaraan', 'material_operasional']);
 
 function redirectWith(type: 'error' | 'success', message: string): never {
   revalidatePath('/');
