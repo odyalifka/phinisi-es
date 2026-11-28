@@ -148,6 +148,8 @@ export default function StaffDashboard({
 }) {
   const [expCategory, setExpCategory] = useState('bbm');
   const [prodGross, setProdGross] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
+  const [deliveryPayment, setDeliveryPayment] = useState('cash');
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [selectedDebtorId, setSelectedDebtorId] = useState<string | null>(
     data.debtorSummary[0]?.customer_id || null
   );
@@ -438,31 +440,64 @@ export default function StaffDashboard({
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={deliveryPayment === 'receivable' ? 'grid grid-cols-1 sm:grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
               <div>
                 <label className="block text-xs font-medium mb-1">Pembayaran</label>
-                <select name="payment_method" className="w-full border rounded-lg p-2 text-sm">
+                <select
+                  name="payment_method"
+                  value={deliveryPayment}
+                  onChange={(e) => {
+                    const nextPay = e.target.value;
+                    setDeliveryPayment(nextPay);
+                    if (nextPay !== 'receivable') {
+                      setSelectedCustomerId('');
+                    }
+                  }}
+                  className="w-full border rounded-lg p-2 text-sm bg-white"
+                >
                   <option value="cash">Tunai (Cash)</option>
                   <option value="transfer">Transfer</option>
                   <option value="receivable">Piutang Pelanggan</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Pelanggan Terdaftar (Jika Piutang)</label>
-                <select name="existing_customer_id" className="w-full border rounded-lg p-2 text-sm">
-                  <option value="">-- Pelanggan Baru --</option>
-                  {data.customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+              {deliveryPayment === 'receivable' && (
+                <div>
+                  <label className="block text-xs font-medium mb-1">Pilih Pelanggan Terdaftar</label>
+                  <select
+                    name="existing_customer_id"
+                    value={selectedCustomerId}
+                    onChange={(e) => setSelectedCustomerId(e.target.value)}
+                    className="w-full border rounded-lg p-2 text-sm bg-white"
+                  >
+                    <option value="">-- Pelanggan Baru (Ketik Manual) --</option>
+                    {data.customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}{c.phone ? ` (${c.phone})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {deliveryPayment === 'receivable' && !selectedCustomerId && (
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  name="customer_name"
+                  placeholder="Nama pelanggan baru (wajib jika baru)"
+                  required
+                  className="w-full border rounded-lg p-2 text-xs"
+                />
+                <input
+                  type="text"
+                  name="customer_phone"
+                  placeholder="No. HP pelanggan (opsional)"
+                  className="w-full border rounded-lg p-2 text-xs"
+                />
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="text" name="customer_name" placeholder="Nama pelanggan baru (jika piutang)" className="w-full border rounded-lg p-2 text-xs" />
-              <input type="text" name="customer_phone" placeholder="No. HP pelanggan" className="w-full border rounded-lg p-2 text-xs" />
-            </div>
+            )}
+
             <button type="submit" className="w-full bg-teal-800 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg text-sm">
               Simpan Pengantaran Driver
             </button>
