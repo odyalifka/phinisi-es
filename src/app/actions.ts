@@ -34,7 +34,6 @@ async function resolveActorId(sessionId: string): Promise<string> {
   }
   return sessionId;
 }
-}
 
 export async function loginAction(formData: FormData) {
   const username = String(formData.get('username') || '');
@@ -47,7 +46,6 @@ export async function loginAction(formData: FormData) {
 
   await createSessionCookie(session);
   redirectWith('success', `Berhasil masuk sebagai ${session.name}.`);
-}
 
 export async function logoutAction() {
   await clearSessionCookie();
@@ -67,7 +65,6 @@ export async function tambahProduksiBatch(formData: FormData) {
   const wacMap = new Map<string, number>();
   for (const r of wacRes.rows) {
     wacMap.set(r.size, Number(r.weighted_avg_cost || 0));
-  }
 
   const entries: Array<{
     size: string;
@@ -102,7 +99,6 @@ export async function tambahProduksiBatch(formData: FormData) {
         plastic_total_cost,
       });
     }
-  }
 
   if (entries.length === 0) {
     redirectWith('error', 'Isi minimal satu ukuran kemasan (Produksi atau Plastik Rusak > 0).');
@@ -139,7 +135,6 @@ export async function tambahProduksiBatch(formData: FormData) {
       session,
       reason: 'Pencatatan produksi harian',
     });
-  }
 
   redirectWith('success', `Produksi (${entries.length} ukuran) pada ${event_date} berhasil disimpan.`);
 }
@@ -147,7 +142,6 @@ export async function voidProduksi(formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'owner') {
     redirectWith('error', 'Hanya Owner yang berhak membatalkan (Void) data produksi.');
-  }
 
   const production_id = String(formData.get('production_id') || '');
   const void_reason = String(formData.get('void_reason') || '').trim();
@@ -196,7 +190,6 @@ export async function tambahPengambilanLangsung(formData: FormData) {
 
   if (payment_method !== 'cash' && payment_method !== 'transfer') {
     redirectWith('error', 'Pengambilan langsung harus lunas menggunakan Tunai (Cash) atau Transfer.');
-  }
 
   const items: Array<{ size: string; qty: number }> = [];
   for (const size of SIZES) {
@@ -207,7 +200,6 @@ export async function tambahPengambilanLangsung(formData: FormData) {
 
   if (items.length === 0) {
     redirectWith('error', 'Isi minimal satu ukuran kemasan (jumlah > 0) untuk pengambilan langsung.');
-  }
 
   const prodRes = await pool.query(`SELECT * FROM products`);
   const prodMap = new Map(prodRes.rows.map((r) => [r.size, r]));
@@ -250,7 +242,6 @@ export async function tambahPengambilanLangsung(formData: FormData) {
   }
 
   redirectWith('success', `Pengambilan langsung (${items.length} ukuran) berhasil dicatat lunas.`);
-}
 
 export async function tambahPengantaran(formData: FormData) {
   const session = await getSession();
@@ -270,7 +261,6 @@ export async function tambahPengantaran(formData: FormData) {
 
   if (payment_method === 'receivable' && !existing_customer_id && !customer_name) {
     redirectWith('error', 'Transaksi piutang wajib memilih pelanggan terdaftar atau mengisi nama pelanggan baru.');
-  }
 
   const items: Array<{ size: string; qty: number }> = [];
   for (const size of SIZES) {
@@ -281,7 +271,6 @@ export async function tambahPengantaran(formData: FormData) {
 
   if (items.length === 0) {
     redirectWith('error', 'Isi minimal satu ukuran kemasan (jumlah > 0) untuk pengantaran.');
-  }
 
   const prodRes = await pool.query(`SELECT * FROM products`);
   const prodMap = new Map(prodRes.rows.map((r) => [r.size, r]));
@@ -307,7 +296,6 @@ export async function tambahPengantaran(formData: FormData) {
         customerId = custRes.rows[0].id;
       }
     }
-  }
 
   for (const item of items) {
     const product = prodMap.get(item.size);
@@ -364,7 +352,6 @@ export async function tambahPengantaran(formData: FormData) {
       session,
       reason: 'Pencatatan pengantaran driver',
     });
-  }
 
   redirectWith('success', `Pengantaran oleh ${driver_name} (${items.length} ukuran) berhasil dicatat.`);
 }
@@ -373,7 +360,6 @@ export async function voidDistribusi(formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'owner') {
     redirectWith('error', 'Hanya Owner yang berhak membatalkan (Void) transaksi distribusi.');
-  }
 
   const distribution_id = String(formData.get('distribution_id') || '');
   const void_reason = String(formData.get('void_reason') || '').trim();
@@ -397,7 +383,6 @@ export async function voidDistribusi(formData: FormData) {
       `UPDATE receivables SET status = 'voided'::receivable_status, remaining_balance = 0 WHERE id = $1`,
       [rec.id]
     );
-  }
 
   await pool.query(
     `UPDATE distributions
@@ -439,7 +424,6 @@ export async function bayarPiutangBertahap(formData: FormData) {
 
   if (amount <= 0) {
     redirectWith('error', 'Nominal pembayaran piutang harus lebih dari Rp 0.');
-  }
 
   const recRes = await pool.query(
     `SELECT id, total_billed, remaining_balance, status FROM receivables WHERE id = $1`,
@@ -453,7 +437,6 @@ export async function bayarPiutangBertahap(formData: FormData) {
   const sisaSebelum = Number(rec.remaining_balance);
   if (amount > sisaSebelum) {
     redirectWith('error', `Nominal bayar (Rp ${amount}) melebihi sisa tagihan (Rp ${sisaSebelum}).`);
-  }
 
   const actorId = await resolveActorId(session.id);
 
@@ -495,7 +478,6 @@ export async function bayarPiutangBertahap(formData: FormData) {
   });
 
   redirectWith('success', `Pembayaran piutang sebesar Rp ${amount.toLocaleString('id-ID')} berhasil dicatat.`);
-}
 
 export async function tambahPengeluaran(formData: FormData) {
   const session = await getSession();
@@ -522,7 +504,6 @@ export async function tambahPengeluaran(formData: FormData) {
       'error',
       `Kategori "${category.toUpperCase()}" WAJIB melampirkan foto bukti nota/struk.`
     );
-  }
 
   let receiptUrl: string | null = null;
   if (hasFile && receiptFile) {
@@ -531,7 +512,6 @@ export async function tambahPengeluaran(formData: FormData) {
     } catch (err) {
       redirectWith('error', err instanceof Error ? err.message : 'Gagal mengunggah bukti nota.');
     }
-  }
 
   const actorId = await resolveActorId(session.id);
 
@@ -559,7 +539,6 @@ export async function voidPengeluaran(formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'owner') {
     redirectWith('error', 'Hanya Owner yang berhak membatalkan (Void) pengeluaran.');
-  }
 
   const expense_id = String(formData.get('expense_id') || '');
   const void_reason = String(formData.get('void_reason') || '').trim();
@@ -595,7 +574,6 @@ export async function beliPlastik(formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'owner') {
     redirectWith('error', 'Hanya Owner yang dapat mencatat pembelian persediaan plastik.');
-  }
 
   const purchase_date = String(formData.get('purchase_date'));
   const size = String(formData.get('size'));
@@ -649,7 +627,6 @@ export async function beliPlastik(formData: FormData) {
     'success',
     `Pembelian ${qty} lbr plastik ${size} dicatat. Harga rata-rata tertimbang baru: Rp ${Math.round(newWac).toLocaleString('id-ID')}/lbr.`
   );
-}
 
 export async function simpanOpnamePlastik(formData: FormData) {
   const session = await getSession();
@@ -671,7 +648,6 @@ export async function simpanOpnamePlastik(formData: FormData) {
 
   if (variance !== 0 && !notes) {
     redirectWith('error', `Terdapat selisih ${variance} lembar pada plastik ${size}. Keterangan wajib diisi.`);
-  }
 
   const actorId = await resolveActorId(session.id);
 
@@ -699,7 +675,6 @@ export async function simpanOpnameColdStorage(formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'owner') {
     redirectWith('error', 'Hanya Owner yang dapat melakukan Stock Opname Cold Storage.');
-  }
 
   const opname_date = String(formData.get('opname_date'));
   const notes = String(formData.get('notes') || '').trim();
@@ -723,7 +698,6 @@ export async function simpanOpnameColdStorage(formData: FormData) {
     const variance = actual_qty - theoretical_qty;
     if (variance !== 0) hasVariance = true;
     rowsToSave.push({ size, theoretical_qty, actual_qty, variance });
-  }
 
   if (rowsToSave.length === 0) {
     redirectWith('error', 'Isi minimal satu ukuran stok fisik aktual Cold Storage.');
@@ -734,7 +708,6 @@ export async function simpanOpnameColdStorage(formData: FormData) {
       'error',
       'Terdapat selisih antara stok teoretis dan stok aktual Cold Storage. Wajib mengisi keterangan penyebab selisih.'
     );
-  }
 
   for (const item of rowsToSave) {
     const ins = await pool.query(
@@ -756,7 +729,6 @@ export async function simpanOpnameColdStorage(formData: FormData) {
   }
 
   redirectWith('success', `Stock Opname Cold Storage (${rowsToSave.length} ukuran) berhasil disimpan.`);
-}
 
 export async function bayarBonusDriver(formData: FormData) {
   const session = await getSession();
@@ -809,7 +781,6 @@ export async function bayarBonusDriver(formData: FormData) {
     });
     redirectWith('success', 'Seluruh kewajiban bonus driver telah ditandai dibayar.');
   }
-}
 
 export async function simpanSerahKasOwner(formData: FormData) {
   const session = await getSession();
@@ -823,7 +794,6 @@ export async function simpanSerahKasOwner(formData: FormData) {
 
   if (amount_handed_over <= 0) {
     redirectWith('error', 'Nominal serah terima kas harus lebih dari 0.');
-  }
 
   const actorId = await resolveActorId(session.id);
 
@@ -877,7 +847,6 @@ export async function simpanSerahKasOwner(formData: FormData) {
         vals.push(balance_before);
       }
     }
-  }
 
   const placeholders = cols.map((_, idx) => `$${idx + 1}`).join(', ');
   const ins = await pool.query(
@@ -909,7 +878,6 @@ export async function tambahDriver(formData: FormData) {
   if (existing.rows.length > 0) {
     await pool.query(`UPDATE drivers SET name = $1, is_active = TRUE WHERE id = $2`, [name, existing.rows[0].id]);
     redirectWith('success', `Driver "${name}" diaktifkan kembali.`);
-  }
 
   const ins = await pool.query(`INSERT INTO drivers (name, is_active) VALUES ($1, TRUE) RETURNING id`, [name]);
   await writeAuditLog({
@@ -947,7 +915,6 @@ export async function ubahDriver(formData: FormData) {
     reason: 'Edit nama driver',
   });
   redirectWith('success', `Nama driver berhasil diubah menjadi "${new_name}".`);
-}
 
 export async function hapusDriver(formData: FormData) {
   const session = await getSession();
@@ -969,7 +936,6 @@ export async function hapusDriver(formData: FormData) {
     reason: 'Menghapus driver yang keluar',
   });
   redirectWith('success', `Driver "${oldName}" telah dihapus dari daftar pilihan.`);
-}
 export async function editProduksiHariIni(formData: FormData) {
   const session = await getSession();
   if (!session) redirectWith('error', 'Sesi login tidak valid.');
@@ -1007,7 +973,6 @@ export async function editProduksiHariIni(formData: FormData) {
   }
   revalidatePath('/');
   redirectWith('success', 'Perubahan input produksi hari ini berhasil disimpan.');
-}
 
 export async function editDistribusiHariIni(formData: FormData) {
   const session = await getSession();
