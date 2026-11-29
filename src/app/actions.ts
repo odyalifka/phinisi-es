@@ -350,10 +350,11 @@ export async function tambahPengantaran(formData: FormData) {
     );
 
     if (payment_method === 'receivable' && customerId) {
+      const billedAmount = Number(distRes.rows[0].total_amount || 0);
       await pool.query(
-        `INSERT INTO receivables (distribution_id, customer_id, event_date, total_billed)
-         VALUES ($1, $2, $3, $4)`,
-        [distRes.rows[0].id, customerId, event_date, distRes.rows[0].total_amount]
+        `INSERT INTO receivables (distribution_id, customer_id, event_date, total_billed, total_paid, remaining_balance, status)
+         VALUES ($1, $2, $3, $4, 0, $4, 'unpaid'::receivable_status)`,
+        [distRes.rows[0].id, customerId, event_date, billedAmount]
       );
     }
 
