@@ -112,6 +112,7 @@ interface StaffData {
   cashSummary: {
     cash_in_total: number;
     cash_sales: number;
+    pickup_cash_sales: number;
     cash_receivable_paid: number;
     cash_expenses: number;
     driver_bonus_cash_taken: number;
@@ -210,12 +211,20 @@ export default function StaffDashboard({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
             <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
               <span className="block text-[11px] font-semibold text-emerald-900 uppercase">Penerimaan Tunai (+)</span>
               <span className="block text-lg font-bold text-emerald-800 mt-1">{formatRp(data.cashSummary.cash_in_total)}</span>
               <span className="block text-[11px] text-slate-600 mt-1">
                 Penjualan: {formatRp(data.cashSummary.cash_sales)} · Piutang: {formatRp(data.cashSummary.cash_receivable_paid)}
+              </span>
+            </div>
+
+            <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-300">
+              <span className="block text-[11px] font-semibold text-amber-950 uppercase">Kas Laci Pengambilan Langsung</span>
+              <span className="block text-lg font-bold text-amber-900 mt-1">{formatRp(data.cashSummary.pickup_cash_sales)}</span>
+              <span className="block text-[11px] text-slate-700 mt-1 leading-relaxed">
+                Diwajibkan untuk menghitung produk yang terjual dengan uang di laci agar sesuai. Khusus pengambilan langsung di pabrik, uang harus ke laci pabrik
               </span>
             </div>
 

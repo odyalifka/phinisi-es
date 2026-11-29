@@ -120,6 +120,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
       `WITH dist_today AS (
          SELECT
            COALESCE(SUM(CASE WHEN payment_method::text = 'cash' THEN total_amount ELSE 0 END), 0) AS cash_sales,
+           COALESCE(SUM(CASE WHEN dist_type::text = 'pickup' AND payment_method::text = 'cash' THEN total_amount ELSE 0 END), 0) AS pickup_cash_sales,
            COALESCE(SUM(CASE WHEN payment_method::text = 'transfer' THEN total_amount ELSE 0 END), 0) AS transfer_sales,
            COALESCE(SUM(CASE WHEN dist_type::text = 'delivery' THEN total_driver_bonus ELSE 0 END), 0) AS driver_bonus_cash_taken
          FROM distributions
@@ -170,6 +171,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     cashSummary: {
       cash_in_total: Number(rawCash.cash_in_total || 0),
       cash_sales: Number(rawCash.cash_sales || 0),
+      pickup_cash_sales: Number(rawCash.pickup_cash_sales || 0),
       cash_receivable_paid: Number(rawCash.cash_receivable_paid || 0),
       cash_expenses: Number(rawCash.cash_expenses || 0),
       driver_bonus_cash_taken: Number(rawCash.driver_bonus_cash_taken || 0),
