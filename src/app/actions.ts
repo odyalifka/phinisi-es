@@ -23,22 +23,17 @@ function redirectWith(type: 'error' | 'success', message: string): never {
 
 async function resolveActorId(sessionId: string): Promise<string> {
   try {
-    const check = await pool.query(
-      `SELECT EXISTS (
-        SELECT 1 FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name = 'users'
-      ) AS has_users`
-    );
-    if (!check.rows[0]?.has_users) return sessionId;
-
-    const userRes = await pool.query('SELECT id FROM users WHERE id = $1', [sessionId]);
-    if (userRes.rows[0]?.id) return userRes.rows[0].id;
-
-    const fallback = await pool.query('SELECT id FROM users LIMIT 1');
-    return fallback.rows[0]?.id || sessionId;
+    if (sessionId) {
+      const profExact = await pool.query(`SELECT id::text AS id FROM profiles WHERE id::text = $1 LIMIT 1`, [sessionId]);
+      if (profExact.rows[0]?.id) return profExact.rows[0].id;
+    }
+    const profAny = await pool.query(`SELECT id::text AS id FROM profiles ORDER BY created_at ASC NULLS LAST LIMIT 1`);
+    if (profAny.rows[0]?.id) return profAny.rows[0].id;
   } catch {
-    return sessionId;
+    // abaikan jika tabel profiles belum siap
   }
+  return sessionId;
+}
 }
 
 export async function loginAction(formData: FormData) {
