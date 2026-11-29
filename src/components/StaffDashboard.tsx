@@ -224,7 +224,7 @@ export default function StaffDashboard({
               <span className="block text-[11px] font-semibold text-amber-950 uppercase">Kas Laci Pengambilan Langsung</span>
               <span className="block text-lg font-bold text-amber-900 mt-1">{formatRp(data.cashSummary.pickup_cash_sales)}</span>
               <span className="block text-[11px] text-slate-700 mt-1 leading-relaxed">
-                Diwajibkan untuk menghitung produk yang terjual dengan uang di laci agar sesuai. Khusus pengambilan langsung di pabrik, uang harus ke laci pabrik
+                Diwajibkan untuk menghitung produk yang terjual dengan uang di laci agar sesuai. Uang di laci pabrik harus sesuai dengan pengambilan langsung di Pabrik
               </span>
             </div>
 
