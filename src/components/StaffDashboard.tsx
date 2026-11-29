@@ -6,6 +6,8 @@ import {
   tambahPengambilanLangsung,
   tambahPengantaran,
   tambahPengeluaran,
+  editDistribusiHariIni,
+  editProduksiHariIni,
   tambahProduksiBatch,
   voidDistribusi,
   voidProduksi,
@@ -152,6 +154,8 @@ export default function StaffDashboard({
   const [prodGross, setProdGross] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
   const [deliveryPayment, setDeliveryPayment] = useState('cash');
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [editingDistId, setEditingDistId] = useState<string | null>(null);
   const [selectedDebtorId, setSelectedDebtorId] = useState<string | null>(
     data.debtorSummary[0]?.customer_id || null
   );

@@ -975,3 +975,107 @@ export async function hapusDriver(formData: FormData) {
   });
   redirectWith('success', `Driver "${oldName}" telah dihapus dari daftar pilihan.`);
 }
+export async function editProduksiHariIni(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi login tidak valid.');
+  const id = String(formData.get('id') || '').trim();
+  const grossQty = Math.max(0, Math.floor(Number(formData.get('gross_qty') || 0)));
+  const damagedPlasticQty = Math.max(0, Math.floor(Number(formData.get('damaged_plastic_qty') || 0)));
+  const notes = String(formData.get('notes') || '').trim() || null;
+  if (!id) redirectWith('error', 'ID produksi tidak ditemukan.');
+  const todayWita = getTodayWita();
+  try {
+    const existingRes = await pool.query(
+      'SELECT id, event_date::text AS event_date, size, gross_qty, damaged_product_qty, good_qty, damaged_plastic_qty, is_voided FROM productions WHERE id = $1::uuid LIMIT 1',
+      [id]
+    );
+    const row = existingRes.rows[0];
+    if (!row) throw new Error('Data produksi tidak ditemukan.');
+    if (row.is_voided) throw new Error('Data produksi yang sudah dibatalkan (void) tidak dapat diedit.');
+    if (session.role !== 'owner' && row.event_date !== todayWita) throw new Error('Staff hanya dapat mengedit input produksi pada tanggal hari ini.');
+    await pool.query(
+      'UPDATE productions SET gross_qty = $1, damaged_product_qty = 0, good_qty = $2, damaged_plastic_qty = $3, notes = COALESCE($4, notes) WHERE id = $5::uuid',
+      [grossQty, grossQty, damagedPlasticQty, notes, id]
+    );
+    const actorId = await resolveActorId(session.id);
+    await writeAuditLog({
+      actorId,
+      actorRole: session.role,
+      action: 'EDIT_PRODUCTION_TODAY',
+      tableName: 'productions',
+      recordId: id,
+      oldValues: { gross_qty: row.gross_qty, good_qty: row.good_qty, damaged_plastic_qty: row.damaged_plastic_qty },
+      newValues: { gross_qty: grossQty, good_qty: grossQty, damaged_plastic_qty: damagedPlasticQty, notes },
+    });
+  } catch (err) {
+    redirectWith('error', err instanceof Error ? err.message : 'Gagal mengedit data produksi.');
+  }
+  revalidatePath('/');
+  redirectWith('success', 'Perubahan input produksi hari ini berhasil disimpan.');
+}
+
+export async function editDistribusiHariIni(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi login tidak valid.');
+  const id = String(formData.get('id') || '').trim();
+  const qty = Math.max(1, Math.floor(Number(formData.get('qty') || 0)));
+  const paymentMethod = String(formData.get('payment_method') || 'cash').trim();
+  const driverNameRaw = String(formData.get('driver_name') || '').trim();
+  if (!id) redirectWith('error', 'ID distribusi tidak ditemukan.');
+  const todayWita = getTodayWita();
+  try {
+    const existingRes = await pool.query(
+      'SELECT d.id, d.event_date::text AS event_date, d.dist_type::text AS dist_type, d.driver_name, d.size::text AS size, d.qty, d.unit_price, d.driver_bonus_per_unit, d.payment_method::text AS payment_method, d.is_voided, r.id AS receivable_id, r.total_billed, r.remaining_balance FROM distributions d LEFT JOIN receivables r ON r.distribution_id = d.id WHERE d.id = $1::uuid LIMIT 1',
+      [id]
+    );
+    const row = existingRes.rows[0];
+    if (!row) throw new Error('Data distribusi tidak ditemukan.');
+    if (row.is_voided) throw new Error('Data distribusi yang sudah dibatalkan (void) tidak dapat diedit.');
+    if (session.role !== 'owner' && row.event_date !== todayWita) throw new Error('Staff hanya dapat mengedit input distribusi pada tanggal hari ini.');
+    if (row.dist_type === 'pickup' && paymentMethod === 'receivable') throw new Error('Pengambilan langsung di pabrik tidak boleh menggunakan metode piutang.');
+    if (row.dist_type === 'delivery' && !driverNameRaw) throw new Error('Nama driver wajib dipilih untuk pengantaran.');
+    const totalAmount = qty * Number(row.unit_price || 0);
+    const totalDriverBonus = qty * (row.dist_type === 'delivery' ? Number(row.driver_bonus_per_unit || 0) : 0);
+    const nextDriverName = row.dist_type === 'delivery' ? driverNameRaw : null;
+    if (row.receivable_id) {
+      const paidAlready = Number(row.total_billed || 0) - Number(row.remaining_balance || 0);
+      if (paidAlready > 0 && (paymentMethod !== 'receivable' || totalAmount < paidAlready)) {
+        throw new Error('Piutang pada transaksi ini sudah pernah dicicil/dibayar; batalkan (void) atau hubungi Owner.');
+      }
+    }
+    await pool.query(
+      'UPDATE distributions SET qty = $1, total_amount = $2, total_driver_bonus = $3, payment_method = $4::payment_method, driver_name = $5 WHERE id = $6::uuid',
+      [qty, totalAmount, totalDriverBonus, paymentMethod, nextDriverName, id]
+    );
+    if (row.receivable_id) {
+      const paidAlready = Number(row.total_billed || 0) - Number(row.remaining_balance || 0);
+      if (paymentMethod === 'receivable') {
+        const nextRemaining = Math.max(0, totalAmount - paidAlready);
+        const nextStatus = nextRemaining <= 0 ? 'paid' : paidAlready > 0 ? 'partial' : 'unpaid';
+        await pool.query(
+          'UPDATE receivables SET total_billed = $1, remaining_balance = $2, status = $3::receivable_status WHERE id = $4::uuid',
+          [totalAmount, nextRemaining, nextStatus, row.receivable_id]
+        );
+      } else {
+        await pool.query(
+          'UPDATE receivables SET total_billed = $1, remaining_balance = 0, status = paid::receivable_status WHERE id = $2::uuid',
+          [totalAmount, row.receivable_id]
+        );
+      }
+    }
+    const actorId = await resolveActorId(session.id);
+    await writeAuditLog({
+      actorId,
+      actorRole: session.role,
+      action: 'EDIT_DISTRIBUTION_TODAY',
+      tableName: 'distributions',
+      recordId: id,
+      oldValues: { qty: row.qty, payment_method: row.payment_method, driver_name: row.driver_name },
+      newValues: { qty, payment_method: paymentMethod, driver_name: nextDriverName },
+    });
+  } catch (err) {
+    redirectWith('error', err instanceof Error ? err.message : 'Gagal mengedit data distribusi.');
+  }
+  revalidatePath('/');
+  redirectWith('success', 'Perubahan input distribusi hari ini berhasil disimpan.');
+}
