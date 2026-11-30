@@ -142,6 +142,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        SELECT
          (d.cash_sales + r.cash_receivable_paid) AS cash_in_total,
          d.cash_sales,
+         d.pickup_cash_sales,
          r.cash_receivable_paid,
          e.cash_expenses,
          d.driver_bonus_cash_taken,
