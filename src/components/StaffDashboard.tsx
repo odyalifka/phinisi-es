@@ -160,7 +160,31 @@ export default function StaffDashboard({
   const [selectedDebtorId, setSelectedDebtorId] = useState<string | null>(
     data.debtorSummary[0]?.customer_id || null
   );
+  const [searchTerm, setSearchTerm] = useState(customerQuery || '');
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
+  const debtorNameMap = new Map(
+    data.debtorSummary.map((d) => [d.customer_id, d.customer_name])
+  );
+
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+
+  const matchedDebtors =
+    normalizedQuery.length >= 1
+      ? data.debtorSummary.filter((d) => {
+          const nameMatch = String(d.customer_name || '').toLowerCase().includes(normalizedQuery);
+          const phoneMatch = String(d.customer_phone || '').toLowerCase().includes(normalizedQuery);
+          return nameMatch || phoneMatch;
+        })
+      : [];
+
+  const matchedLogs =
+    normalizedQuery.length >= 1
+      ? data.debtorLogs.filter((log) => {
+          const custName = String(debtorNameMap.get(log.customer_id) || '').toLowerCase();
+          return custName.includes(normalizedQuery);
+        })
+      : [];
   const isReceiptRequired = MANDATORY_CATS.has(expCategory);
   const activeDebtor = data.debtorSummary.find((d) => d.customer_id === selectedDebtorId) || null;
   const activeDebtorLogs = selectedDebtorId
@@ -528,55 +552,120 @@ export default function StaffDashboard({
               </p>
             </div>
 
-            <form method="GET" className="flex gap-2">
-              <input
-                type="text"
-                name="cari_pelanggan"
-                defaultValue={customerQuery}
-                placeholder="Cari nama pelanggan (min. 2 huruf)..."
-                className="flex-1 border rounded-lg px-3 py-2 text-sm"
-              />
-              <button type="submit" className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-                Cari
-              </button>
-            </form>
+            <div className="relative">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  name="cari_pelanggan"
+                  value={searchTerm}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  placeholder="Ketik nama atau no. HP (misal: am untuk ambani)..."
+                  autoComplete="off"
+                  className="flex-1 border rounded-lg px-3 py-2 text-sm"
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm('');
+                      setShowSuggestions(false);
+                    }}
+                    className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-3 py-2 rounded-lg"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
 
-            {customerQuery.trim().length < 2 ? (
-              <p className="text-xs text-slate-400">Masukkan nama pelanggan pada kolom pencarian di atas untuk menampilkan tagihan aktif pelanggan tersebut.</p>
-            ) : data.searchedReceivables.length === 0 ? (
-              <p className="text-xs text-slate-500">Tidak ditemukan piutang aktif untuk pencarian “{customerQuery}”.</p>
+              {showSuggestions && matchedDebtors.length > 0 && (
+                <ul className="absolute z-20 left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y text-xs">
+                  {matchedDebtors.map((d) => (
+                    <li key={d.customer_id}>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setSearchTerm(d.customer_name);
+                          setSelectedDebtorId(d.customer_id);
+                          setShowSuggestions(false);
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 hover:bg-amber-50 flex items-center justify-between gap-2"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-900">{d.customer_name}</span>
+                          <span className="block text-[11px] text-slate-500">
+                            {formatPackSummary(d.qty_5kg, d.qty_10kg, d.qty_20kg)}
+                            {d.customer_phone ? ` · ${d.customer_phone}` : ''}
+                          </span>
+                        </div>
+                        <span className="font-bold text-rose-700 shrink-0">
+                          Sisa: {formatRp(d.total_remaining_balance)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {normalizedQuery.length < 1 ? (
+              <p className="text-xs text-slate-400">
+                Ketik huruf awal nama pelanggan (misalnya “am”) untuk memunculkan saran otomatis dan tagihan aktif.
+              </p>
+            ) : matchedLogs.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Tidak ditemukan piutang aktif untuk pencarian “{searchTerm}”.
+              </p>
             ) : (
               <div className="space-y-3 text-xs">
-                {data.searchedReceivables.map((r) => (
-                  <div key={r.id} className="border rounded-lg p-3 bg-amber-50/40 space-y-2">
-                    <div className="flex justify-between">
-                      <span className="font-bold text-sm">{r.customer_name}</span>
-                      <span className="font-bold text-rose-700">Sisa: {formatRp(r.remaining_balance)}</span>
+                {matchedLogs.map((log) => {
+                  const custName = debtorNameMap.get(log.customer_id) || 'Pelanggan';
+                  return (
+                    <div key={log.receivable_id} className="border rounded-lg p-3 bg-amber-50/40 space-y-2">
+                      <div className="flex justify-between">
+                        <span className="font-bold text-sm">{custName}</span>
+                        <span className="font-bold text-rose-700">Sisa: {formatRp(log.remaining_balance)}</span>
+                      </div>
+                      <p className="text-slate-600">
+                        Tgl Nota: {log.event_date} - {log.size} x {log.qty} bks - Total Awal: {formatRp(log.total_billed)}
+                        {log.driver_name ? ` · Driver: ${log.driver_name}` : ''}
+                      </p>
+                      <form action={bayarPiutangBertahap} className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
+                        <input type="hidden" name="receivable_id" value={log.receivable_id} />
+                        <input
+                          type="date"
+                          name="payment_date"
+                          defaultValue={today}
+                          required
+                          className="border bg-white rounded px-2 py-1 text-xs"
+                        />
+                        <CurrencyInput
+                          name="amount"
+                          min={1}
+                          max={log.remaining_balance}
+                          defaultValue={log.remaining_balance}
+                          required
+                          className="border bg-white rounded px-2 py-1 text-xs"
+                        />
+                        <select name="method" className="border bg-white rounded px-2 py-1 text-xs">
+                          <option value="cash">Tunai</option>
+                          <option value="transfer">Transfer</option>
+                        </select>
+                        <button
+                          type="submit"
+                          className="bg-emerald-700 hover:bg-emerald-600 text-white font-semibold rounded px-2 py-1 text-xs"
+                        >
+                          Simpan Bayar
+                        </button>
+                      </form>
                     </div>
-                    <p className="text-slate-600">
-                      Tgl Nota: {r.event_date} - {r.size} x {r.qty} bks - Total Awal: {formatRp(r.total_billed)}
-                    </p>
-                    <form action={bayarPiutangBertahap} className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
-                      <input type="hidden" name="receivable_id" value={r.id} />
-                      <input type="date" name="payment_date" defaultValue={today} required className="border bg-white rounded px-2 py-1 text-xs" />
-                      <CurrencyInput
-                        name="amount"
-                        min={1}
-                        max={r.remaining_balance}
-                        defaultValue={r.remaining_balance}
-                        required
-                        className="border bg-white rounded px-2 py-1 text-xs"
-                      />
-                      <select name="method" className="border bg-white rounded px-2 py-1 text-xs">
-                        <option value="cash">Tunai</option>
-                        <option value="transfer">Transfer</option>
-                      </select>
-                      <button type="submit" className="bg-emerald-700 hover:bg-emerald-600 text-white font-semibold rounded px-2 py-1 text-xs">
-                        Simpan Bayar
-                      </button>
-                    </form>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
