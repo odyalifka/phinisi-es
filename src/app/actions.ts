@@ -80,6 +80,7 @@ export async function tambahProduksiBatch(formData: FormData) {
   const wacMap = new Map<string, number>();
   for (const r of wacRes.rows) {
     wacMap.set(r.size, Number(r.weighted_avg_cost || 0));
+  }
 
   const entries: Array<{
     size: string;
@@ -114,6 +115,7 @@ export async function tambahProduksiBatch(formData: FormData) {
         plastic_total_cost,
       });
     }
+  }
 
   if (entries.length === 0) {
     redirectWith('error', 'Isi minimal satu ukuran kemasan (Produksi atau Plastik Rusak > 0).');
@@ -150,11 +152,9 @@ export async function tambahProduksiBatch(formData: FormData) {
       session,
       reason: 'Pencatatan produksi harian',
     });
+  }
 
   redirectWith('success', `Produksi (${entries.length} ukuran) pada ${event_date} berhasil disimpan.`);
-  }
-  }
-  }
 }
 export async function voidProduksi(formData: FormData) {
   const session = await getSession();
