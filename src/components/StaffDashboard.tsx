@@ -153,6 +153,9 @@ export default function StaffDashboard({
 }) {
   const [expCategory, setExpCategory] = useState('bbm');
   const [prodGross, setProdGross] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
+  const [prodDamagedPlastic, setProdDamagedPlastic] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
+  const [pickupQty, setPickupQty] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
+  const [deliveryQty, setDeliveryQty] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
   const [deliveryPayment, setDeliveryPayment] = useState('cash');
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
@@ -374,24 +377,87 @@ export default function StaffDashboard({
                     <tr key={sz}>
                       <td className="p-2.5 font-bold text-sm">{sz}</td>
                       <td className="p-2.5">
-                        <input
-                          type="number"
-                          name={`gross_${sz}`}
-                          min="0"
-                          defaultValue="0"
-                          onChange={(e) => setProdGross({ ...prodGross, [sz]: Number(e.target.value || 0) })}
-                          className="w-28 border rounded-lg p-2 text-sm"
-                        />
+                      <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdGross({
+                                ...prodGross,
+                                [sz]: Math.max(0, (prodGross[sz] || 0) - 1),
+                              })
+                            }
+                            className="w-8 h-8 rounded-lg border bg-slate-100 hover:bg-slate-200 font-bold text-sm"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="number"
+                            name={`gross_${sz}`}
+                            min="0"
+                            value={prodGross[sz] ?? 0}
+                            onChange={(e) =>
+                              setProdGross({
+                                ...prodGross,
+                                [sz]: Math.max(0, Number(e.target.value || 0)),
+                              })
+                            }
+                            className="w-20 border rounded-lg p-2 text-sm text-center"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdGross({
+                                ...prodGross,
+                                [sz]: (prodGross[sz] || 0) + 1,
+                              })
+                            }
+                            className="w-8 h-8 rounded-lg border bg-slate-100 hover:bg-slate-200 font-bold text-sm"
+                          >
+                            +
+                          </button>
+                        </div>
                       </td>
                       <td className="p-2.5 font-bold text-emerald-700 text-sm">{layak} bks</td>
                       <td className="p-2.5">
-                        <input
-                          type="number"
-                          name={`damaged_plastic_${sz}`}
-                          min="0"
-                          defaultValue="0"
-                          className="w-28 border rounded-lg p-2 text-sm"
-                        />
+                      <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdDamagedPlastic({
+                                ...prodDamagedPlastic,
+                                [sz]: Math.max(0, (prodDamagedPlastic[sz] || 0) - 1),
+                              })
+                            }
+                            className="w-8 h-8 rounded-lg border bg-slate-100 hover:bg-slate-200 font-bold text-sm"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="number"
+                            name={`damaged_plastic_${sz}`}
+                            min="0"
+                            value={prodDamagedPlastic[sz] ?? 0}
+                            onChange={(e) =>
+                              setProdDamagedPlastic({
+                                ...prodDamagedPlastic,
+                                [sz]: Math.max(0, Number(e.target.value || 0)),
+                              })
+                            }
+                            className="w-20 border rounded-lg p-2 text-sm text-center"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdDamagedPlastic({
+                                ...prodDamagedPlastic,
+                                [sz]: (prodDamagedPlastic[sz] || 0) + 1,
+                              })
+                            }
+                            className="w-8 h-8 rounded-lg border bg-slate-100 hover:bg-slate-200 font-bold text-sm"
+                          >
+                            +
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -435,8 +501,46 @@ export default function StaffDashboard({
             <div className="grid grid-cols-3 gap-2">
               {(['5kg', '10kg', '20kg'] as const).map((sz) => (
                 <div key={sz} className="bg-slate-50 p-2.5 rounded-lg border">
-                  <label className="block text-xs font-bold mb-1">Jumlah {sz}</label>
-                  <input type="number" name={`qty_${sz}`} min="0" defaultValue="0" className="w-full border bg-white rounded p-1.5 text-sm" />
+                  <label className="block text-xs font-bold mb-1.5">Jumlah {sz}</label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPickupQty({
+                          ...pickupQty,
+                          [sz]: Math.max(0, (pickupQty[sz] || 0) - 1),
+                        })
+                      }
+                      className="w-8 h-8 rounded-lg border bg-white hover:bg-slate-100 font-bold text-sm shrink-0"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      name={`qty_${sz}`}
+                      min="0"
+                      value={pickupQty[sz] ?? 0}
+                      onChange={(e) =>
+                        setPickupQty({
+                          ...pickupQty,
+                          [sz]: Math.max(0, Number(e.target.value || 0)),
+                        })
+                      }
+                      className="w-full min-w-0 border bg-white rounded-lg p-1.5 text-sm text-center"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPickupQty({
+                          ...pickupQty,
+                          [sz]: (pickupQty[sz] || 0) + 1,
+                        })
+                      }
+                      className="w-8 h-8 rounded-lg border bg-white hover:bg-slate-100 font-bold text-sm shrink-0"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -474,8 +578,46 @@ export default function StaffDashboard({
             <div className="grid grid-cols-3 gap-2">
               {(['5kg', '10kg', '20kg'] as const).map((sz) => (
                 <div key={sz} className="bg-slate-50 p-2.5 rounded-lg border">
-                  <label className="block text-xs font-bold mb-1">Jumlah {sz}</label>
-                  <input type="number" name={`qty_${sz}`} min="0" defaultValue="0" className="w-full border bg-white rounded p-1.5 text-sm" />
+                  <label className="block text-xs font-bold mb-1.5">Jumlah {sz}</label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeliveryQty({
+                          ...deliveryQty,
+                          [sz]: Math.max(0, (deliveryQty[sz] || 0) - 1),
+                        })
+                      }
+                      className="w-8 h-8 rounded-lg border bg-white hover:bg-slate-100 font-bold text-sm shrink-0"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      name={`qty_${sz}`}
+                      min="0"
+                      value={deliveryQty[sz] ?? 0}
+                      onChange={(e) =>
+                        setDeliveryQty({
+                          ...deliveryQty,
+                          [sz]: Math.max(0, Number(e.target.value || 0)),
+                        })
+                      }
+                      className="w-full min-w-0 border bg-white rounded-lg p-1.5 text-sm text-center"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeliveryQty({
+                          ...deliveryQty,
+                          [sz]: (deliveryQty[sz] || 0) + 1,
+                        })
+                      }
+                      className="w-8 h-8 rounded-lg border bg-white hover:bg-slate-100 font-bold text-sm shrink-0"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
