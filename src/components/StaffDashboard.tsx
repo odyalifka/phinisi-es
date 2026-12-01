@@ -3,6 +3,7 @@
 import {
   bayarPiutangBertahap,
   logoutAction,
+  simpanBonusProduksiOmAgung,
   tambahPengambilanLangsung,
   tambahPengantaran,
   tambahPengeluaran,
@@ -152,6 +153,8 @@ export default function StaffDashboard({
   successMsg?: string;
 }) {
   const [expCategory, setExpCategory] = useState('bbm');
+  const [bonusKantong, setBonusKantong] = useState<number>(0);
+  const bonusProduksiNominal = Math.max(0, bonusKantong) * 500;
   const [prodGross, setProdGross] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
   const [prodDamagedPlastic, setProdDamagedPlastic] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
   const [pickupQty, setPickupQty] = useState<Record<string, number>>({ '5kg': 0, '10kg': 0, '20kg': 0 });
@@ -836,6 +839,10 @@ export default function StaffDashboard({
                   <option value="perawatan_kendaraan">Perawatan Kendaraan (Wajib Foto)</option>
                   <option value="material_operasional">Pembelian Material Pabrik (Wajib Foto)</option>
                   <option value="konsumsi">Konsumsi Harian (Opsional)</option>
+                  <option value="bonus_driver">Bonus Driver</option>
+                  <option value="uang_makan_driver">Uang Makan Driver (Rp 15.000)</option>
+                  <option value="bonus_pengantaran_om_agung">Bonus Pengantaran Om Agung</option>
+                  <option value="bonus_produksi_om_agung">Bonus Produksi Om Agung (Rp 500/Kantong)</option>
                   <option value="lainnya">Lain-lain (Opsional)</option>
                 </select>
               </div>
@@ -847,7 +854,13 @@ export default function StaffDashboard({
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Nominal (Rp)</label>
-                <CurrencyInput name="amount" min={1} required className="w-full border rounded-lg p-2 text-sm" />
+                <CurrencyInput
+                  name="amount"
+                  defaultValue={expCategory === 'uang_makan_driver' ? 15000 : undefined}
+                  min={1}
+                  required
+                  className="w-full border rounded-lg p-2 text-sm"
+              />
               </div>
             </div>
             <div>
@@ -869,6 +882,73 @@ export default function StaffDashboard({
             </div>
             <button type="submit" className="w-full bg-rose-700 hover:bg-rose-600 text-white font-semibold py-2.5 rounded-lg text-sm">
               Simpan Pengeluaran Staff
+            </button>
+          </form>
+        </section>
+
+        <section className="bg-white p-6 rounded-xl border border-amber-200 shadow-sm space-y-4">
+          <div className="border-b pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <div>
+              <h3 className="font-bold text-base text-amber-900">Kalkulator Bonus Produksi Om Agung</h3>
+              <p className="text-xs text-slate-500">
+                Otomatis menghitung Rp 500 per kantong dan langsung menyimpan sebagai pengeluaran kategori Bonus Produksi Om Agung.
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full w-fit">
+              Tarif: Rp 500 / kantong
+            </span>
+          </div>
+
+          <form action={simpanBonusProduksiOmAgung} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div>
+              <label className="block text-xs font-medium mb-1">Tanggal</label>
+              <input
+                type="date"
+                name="expense_date"
+                defaultValue={today}
+                required
+                className="w-full border rounded-lg p-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium mb-1">Jumlah Kantong</label>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setBonusKantong((prev) => Math.max(0, prev - 1))}
+                  className="w-9 h-9 rounded-lg border bg-slate-100 hover:bg-slate-200 font-bold text-sm shrink-0"
+                >
+                  -
+                </button>
+                <input
+                  type="number"
+                  name="kantong"
+                  min="1"
+                  value={bonusKantong}
+                  onChange={(e) => setBonusKantong(Math.max(0, Math.floor(Number(e.target.value || 0))))}
+                  className="w-full min-w-0 border rounded-lg p-2 text-sm text-center font-semibold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setBonusKantong((prev) => prev + 1)}
+                  className="w-9 h-9 rounded-lg border bg-slate-100 hover:bg-slate-200 font-bold text-sm shrink-0"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5">
+              <span className="block text-[11px] font-medium text-amber-800">Total Bonus Otomatis</span>
+              <span className="text-base font-bold text-amber-950">{formatRp(bonusProduksiNominal)}</span>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-amber-700 hover:bg-amber-600 text-white font-semibold py-2.5 px-4 rounded-lg text-sm"
+            >
+              Simpan Bonus
             </button>
           </form>
         </section>

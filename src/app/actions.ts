@@ -598,6 +598,49 @@ export async function voidPengeluaran(formData: FormData) {
 
   redirectWith('success', 'Pengeluaran berhasil di-Void dan saldo kas diperbarui.');
 }
+export async function simpanBonusProduksiOmAgung(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi habis. Silakan login kembali.');
+
+  const expenseDate = String(formData.get('expense_date') || getTodayWita()).trim();
+  const kantong = Math.max(0, Math.floor(Number(formData.get('kantong') || 0)));
+  const customNote = String(formData.get('description') || '').trim();
+
+  if (!expenseDate || kantong <= 0) {
+    redirectWith('error', 'Tanggal dan jumlah kantong bonus produksi Om Agung harus lebih dari 0.');
+  }
+
+  const amount = kantong * 500;
+  const description = customNote || `Bonus Produksi Om Agung (${kantong} kantong x Rp 500)`;
+  const actorId = await resolveActorId(session.id);
+
+  const ins = await pool.query(
+    `INSERT INTO expenses (expense_date, category, description, amount, source, receipt_url, created_by)
+     VALUES ($1, $2, $3, $4, 'factory_cash'::payment_source, NULL, $5)
+     RETURNING id`,
+    [expenseDate, 'bonus_produksi_om_agung', description, amount, actorId]
+  );
+
+  await writeAuditLog({
+    tableName: 'expenses',
+    recordId: ins.rows[0].id,
+    actionType: 'INSERT',
+    oldValues: null,
+    newValues: {
+      expense_date: expenseDate,
+      category: 'bonus_produksi_om_agung',
+      description,
+      amount,
+      source: 'factory_cash',
+      kantong,
+    },
+    session,
+    reason: 'Pencatatan bonus produksi Om Agung via kalkulator (Rp 500/kantong)',
+  });
+
+  revalidatePath('/');
+  redirectWith('success', `Bonus Produksi Om Agung (${kantong} kantong = Rp ${amount.toLocaleString('id-ID')}) berhasil disimpan.`);
+}
 
 export async function beliPlastik(formData: FormData) {
   const session = await getSession();
