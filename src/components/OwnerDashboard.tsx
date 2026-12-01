@@ -131,7 +131,7 @@ export default function OwnerDashboard({
           </div>
         )}
 
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Saldo Kas Pabrik Sekarang</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{rp(cash.saldo_kas_pabrik_sekarang)}</p>
@@ -140,12 +140,7 @@ export default function OwnerDashboard({
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Aman Diserahkan ke Owner</p>
             <p className="text-2xl font-bold text-emerald-600 mt-1">{rp(cash.aman_diserahkan_ke_owner)}</p>
-            <p className="text-xs text-slate-400 mt-1">Saldo kas dikurangi kewajiban bonus</p>
-          </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <p className="text-xs font-medium text-slate-500 uppercase">Kewajiban Bonus Driver</p>
-            <p className="text-2xl font-bold text-amber-600 mt-1">{rp(cash.kewajiban_bonus_driver_belum_dibayar)}</p>
-            <p className="text-xs text-slate-400 mt-1">Belum dibayarkan</p>
+            <p className="text-xs text-slate-400 mt-1">Sisa kas pabrik siap diserahkan (minimal Rp 0)</p>
           </div>
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Keuntungan Bersih ({data.range.label})</p>
