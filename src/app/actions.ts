@@ -1136,3 +1136,153 @@ export async function editDistribusiHariIni(formData: FormData) {
   revalidatePath('/');
   redirectWith('success', 'Perubahan input distribusi hari ini berhasil disimpan.');
 }
+
+export async function editPembayaranPiutangHariIni(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi login tidak valid.');
+
+  const id = String(formData.get('id') || '').trim();
+  const methodRaw = String(formData.get('method') || '').trim().toLowerCase();
+  const method = methodRaw === 'transfer' ? 'transfer' : methodRaw === 'cash' ? 'cash' : '';
+  const notes = String(formData.get('notes') || '').trim();
+
+  if (!id || !method) {
+    redirectWith('error', 'Data pembayaran piutang atau metode pembayaran tidak valid.');
+  }
+
+  const todayWita = getTodayWita();
+  const actorId = await resolveActorId(session.id);
+
+  try {
+    await pool.query('BEGIN');
+
+    const res = await pool.query(
+      `SELECT id, payment_date, amount, method, notes
+       FROM receivable_payments
+       WHERE id = $1::uuid`,
+      [id]
+    );
+    const row = res.rows[0];
+    if (!row) {
+      throw new Error('Data pembayaran piutang tidak ditemukan.');
+    }
+    if (session.role !== 'owner' && String(row.payment_date) !== todayWita) {
+      throw new Error('Staff hanya dapat mengedit pembayaran piutang pada tanggal hari ini.');
+    }
+
+    const updatedNotes = notes || String(row.notes || '');
+
+    await pool.query(
+      `UPDATE receivable_payments
+       SET method = $1::payment_method,
+           notes = $2
+       WHERE id = $3::uuid`,
+      [method, updatedNotes, id]
+    );
+
+    await writeAuditLog({
+      tableName: 'receivable_payments',
+      recordId: id,
+      actionType: 'UPDATE',
+      oldValues: {
+        payment_date: row.payment_date,
+        amount: Number(row.amount),
+        method: row.method,
+        notes: row.notes,
+      },
+      newValues: {
+        payment_date: row.payment_date,
+        amount: Number(row.amount),
+        method,
+        notes: updatedNotes,
+      },
+      session,
+      reason: 'Koreksi metode pembayaran piutang hari ini',
+    });
+
+    await pool.query('COMMIT');
+    void actorId;
+    revalidatePath('/');
+    redirectWith('success', `Metode pembayaran piutang berhasil diperbarui menjadi ${method.toUpperCase()}.`);
+  } catch (err: unknown) {
+    await pool.query('ROLLBACK').catch(() => {});
+    const msg = err instanceof Error ? err.message : 'Gagal mengedit pembayaran piutang.';
+    redirectWith('error', msg);
+  }
+}
+
+export async function editPengeluaranHariIni(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi login tidak valid.');
+
+  const id = String(formData.get('id') || '').trim();
+  const category = String(formData.get('category') || '').trim();
+  const description = String(formData.get('description') || '').trim();
+  const amount = Math.round(Number(formData.get('amount') || 0));
+
+  if (!id || !category || !description || amount <= 0) {
+    redirectWith('error', 'Kategori, keterangan, dan nominal pengeluaran (> 0) wajib diisi.');
+  }
+
+  const todayWita = getTodayWita();
+  const actorId = await resolveActorId(session.id);
+
+  try {
+    await pool.query('BEGIN');
+
+    const res = await pool.query(
+      `SELECT id, expense_date, category, description, amount, is_voided
+       FROM expenses
+       WHERE id = $1::uuid`,
+      [id]
+    );
+    const row = res.rows[0];
+    if (!row) {
+      throw new Error('Data pengeluaran tidak ditemukan.');
+    }
+    if (row.is_voided) {
+      throw new Error('Pengeluaran yang sudah di-Void tidak dapat diedit.');
+    }
+    if (session.role !== 'owner' && String(row.expense_date) !== todayWita) {
+      throw new Error('Staff hanya dapat mengedit pengeluaran pada tanggal hari ini.');
+    }
+
+    await pool.query(
+      `UPDATE expenses
+       SET category = $1,
+           description = $2,
+           amount = $3
+       WHERE id = $4::uuid`,
+      [category, description, amount, id]
+    );
+
+    await writeAuditLog({
+      tableName: 'expenses',
+      recordId: id,
+      actionType: 'UPDATE',
+      oldValues: {
+        expense_date: row.expense_date,
+        category: row.category,
+        description: row.description,
+        amount: Number(row.amount),
+      },
+      newValues: {
+        expense_date: row.expense_date,
+        category,
+        description,
+        amount,
+      },
+      session,
+      reason: 'Koreksi pengeluaran operasional hari ini',
+    });
+
+    await pool.query('COMMIT');
+    void actorId;
+    revalidatePath('/');
+    redirectWith('success', 'Pengeluaran operasional hari ini berhasil diperbarui.');
+  } catch (err: unknown) {
+    await pool.query('ROLLBACK').catch(() => {});
+    const msg = err instanceof Error ? err.message : 'Gagal mengedit pengeluaran.';
+    redirectWith('error', msg);
+  }
+}

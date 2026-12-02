@@ -7,6 +7,8 @@ import {
   tambahPengambilanLangsung,
   tambahPengantaran,
   tambahPengeluaran,
+  editPembayaranPiutangHariIni,
+  editPengeluaranHariIni,
   editDistribusiHariIni,
   editProduksiHariIni,
   tambahProduksiBatch,
@@ -163,6 +165,9 @@ export default function StaffDashboard({
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
   const [editingDistId, setEditingDistId] = useState<string | null>(null);
+  const [editTab, setEditTab] = useState<'produksi' | 'distribusi' | 'piutang' | 'pengeluaran'>('piutang');
+  const [editingPayId, setEditingPayId] = useState<string | null>(null);
+  const [editingExpId, setEditingExpId] = useState<string | null>(null);
   const [selectedDebtorId, setSelectedDebtorId] = useState<string | null>(
     data.debtorSummary[0]?.customer_id || null
   );
@@ -1150,6 +1155,380 @@ export default function StaffDashboard({
               )}
             </div>
           </div>
+        </section>
+        <section className="bg-white p-6 rounded-xl border border-slate-300 shadow-sm space-y-4">
+          <div className="border-b pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-base text-slate-900">
+                Pusat Koreksi / Edit Transaksi Hari Ini ({today})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Koreksi salah input produksi, pengambilan/pengantaran, metode pembayaran piutang, atau pengeluaran tanpa void ulang.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditTab('piutang')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                  editTab === 'piutang'
+                    ? 'bg-amber-700 text-white border-amber-700'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                Piutang ({data.todayPayments.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditTab('produksi')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                  editTab === 'produksi'
+                    ? 'bg-blue-700 text-white border-blue-700'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                Produksi ({data.todayProductions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditTab('distribusi')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                  editTab === 'distribusi'
+                    ? 'bg-emerald-700 text-white border-emerald-700'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                Ambil / Antar ({data.todayDistributions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditTab('pengeluaran')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                  editTab === 'pengeluaran'
+                    ? 'bg-rose-700 text-white border-rose-700'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                Pengeluaran ({data.todayExpenses.length})
+              </button>
+            </div>
+          </div>
+
+          {editTab === 'piutang' && (
+            <div className="space-y-2">
+              {data.todayPayments.length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada pembayaran piutang pada tanggal ini.</p>
+              ) : (
+                data.todayPayments.map((pay) => {
+                  const isEditing = editingPayId === pay.id;
+                  return (
+                    <div key={pay.id} className="border rounded-lg p-3 bg-slate-50/70 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <span className="font-bold text-slate-900">{pay.customer_name}</span>
+                          <span className="mx-1.5 text-slate-400">·</span>
+                          <span className="font-semibold text-emerald-800">{formatRp(pay.amount)}</span>
+                          <span className="ml-2 px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold uppercase">
+                            {pay.method}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPayId(isEditing ? null : pay.id)}
+                          className="px-2.5 py-1 rounded border bg-white hover:bg-slate-100 font-semibold text-slate-700"
+                        >
+                          {isEditing ? 'Tutup' : 'Edit Metode'}
+                        </button>
+                      </div>
+
+                      {isEditing && (
+                        <form action={editPembayaranPiutangHariIni} className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t">
+                          <input type="hidden" name="id" value={pay.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Metode Pembayaran</label>
+                            <select
+                              name="method"
+                              defaultValue={pay.method}
+                              className="w-full border bg-white rounded-lg p-2 text-xs font-semibold"
+                            >
+                              <option value="cash">Tunai (Cash)</option>
+                              <option value="transfer">Transfer</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Catatan Koreksi (Opsional)</label>
+                            <input
+                              type="text"
+                              name="notes"
+                              placeholder="Contoh: Salah pilih cash, masuk transfer"
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button
+                              type="submit"
+                              className="w-full bg-amber-700 hover:bg-amber-600 text-white font-semibold py-2 px-3 rounded-lg text-xs"
+                            >
+                              Simpan Metode
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {editTab === 'produksi' && (
+            <div className="space-y-2">
+              {data.todayProductions.length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada input produksi pada tanggal ini.</p>
+              ) : (
+                data.todayProductions.map((p) => {
+                  const isEditing = editingProdId === p.id;
+                  return (
+                    <div
+                      key={p.id}
+                      className={`border rounded-lg p-3 bg-slate-50/70 space-y-2 ${p.is_voided ? 'opacity-50' : ''}`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <strong className="text-blue-900">{p.size}</strong>: Bruto <strong>{p.gross_qty}</strong> | Layak{' '}
+                          <strong>{p.good_qty} bks</strong> | Plastik Rusak <strong>{p.damaged_plastic_qty} lbr</strong>
+                        </div>
+                        {!p.is_voided && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingProdId(isEditing ? null : p.id)}
+                            className="px-2.5 py-1 rounded border bg-white hover:bg-slate-100 font-semibold text-slate-700"
+                          >
+                            {isEditing ? 'Tutup' : 'Edit'}
+                          </button>
+                        )}
+                      </div>
+
+                      {isEditing && !p.is_voided && (
+                        <form action={editProduksiHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                          <input type="hidden" name="id" value={p.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Jumlah Bruto (bks)</label>
+                            <input
+                              type="number"
+                              name="gross_qty"
+                              min={0}
+                              defaultValue={p.gross_qty}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Plastik Rusak (lbr)</label>
+                            <input
+                              type="number"
+                              name="damaged_plastic_qty"
+                              min={0}
+                              defaultValue={p.damaged_plastic_qty}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Catatan</label>
+                            <input
+                              type="text"
+                              name="notes"
+                              defaultValue={p.notes || ''}
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button
+                              type="submit"
+                              className="w-full bg-blue-700 hover:bg-blue-600 text-white font-semibold py-2 px-3 rounded-lg text-xs"
+                            >
+                              Simpan Produksi
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {editTab === 'distribusi' && (
+            <div className="space-y-2">
+              {data.todayDistributions.length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada input pengambilan/pengantaran pada tanggal ini.</p>
+              ) : (
+                data.todayDistributions.map((d) => {
+                  const isEditing = editingDistId === d.id;
+                  return (
+                    <div
+                      key={d.id}
+                      className={`border rounded-lg p-3 bg-slate-50/70 space-y-2 ${d.is_voided ? 'opacity-50' : ''}`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <strong className="text-emerald-900">
+                            {d.dist_type === 'pickup' ? 'Ambil Langsung' : `Antar (${d.driver_name || '-'})`}
+                          </strong>{' '}
+                          · {d.size} x <strong>{d.qty}</strong> ·{' '}
+                          <span className="uppercase font-semibold">{d.payment_method}</span>
+                          {d.customer_name ? ` · ${d.customer_name}` : ''}
+                        </div>
+                        {!d.is_voided && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingDistId(isEditing ? null : d.id)}
+                            className="px-2.5 py-1 rounded border bg-white hover:bg-slate-100 font-semibold text-slate-700"
+                          >
+                            {isEditing ? 'Tutup' : 'Edit'}
+                          </button>
+                        )}
+                      </div>
+
+                      {isEditing && !d.is_voided && (
+                        <form action={editDistribusiHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                          <input type="hidden" name="id" value={d.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Jumlah (bks)</label>
+                            <input
+                              type="number"
+                              name="qty"
+                              min={1}
+                              defaultValue={d.qty}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Metode Bayar</label>
+                            <select
+                              name="payment_method"
+                              defaultValue={d.payment_method}
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            >
+                              <option value="cash">Cash</option>
+                              <option value="transfer">Transfer</option>
+                              {d.dist_type !== 'pickup' && <option value="receivable">Piutang</option>}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Catatan</label>
+                            <input
+                              type="text"
+                              name="notes"
+                              defaultValue={d.notes || ''}
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button
+                              type="submit"
+                              className="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-semibold py-2 px-3 rounded-lg text-xs"
+                            >
+                              Simpan Distribusi
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {editTab === 'pengeluaran' && (
+            <div className="space-y-2">
+              {data.todayExpenses.length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada input pengeluaran pada tanggal ini.</p>
+              ) : (
+                data.todayExpenses.map((e) => {
+                  const isEditing = editingExpId === e.id;
+                  return (
+                    <div
+                      key={e.id}
+                      className={`border rounded-lg p-3 bg-slate-50/70 space-y-2 ${e.is_voided ? 'opacity-50' : ''}`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <strong className="uppercase text-rose-900">{e.category}</strong>: {e.description} —{' '}
+                          <strong>{formatRp(e.amount)}</strong>
+                        </div>
+                        {!e.is_voided && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingExpId(isEditing ? null : e.id)}
+                            className="px-2.5 py-1 rounded border bg-white hover:bg-slate-100 font-semibold text-slate-700"
+                          >
+                            {isEditing ? 'Tutup' : 'Edit'}
+                          </button>
+                        )}
+                      </div>
+
+                      {isEditing && !e.is_voided && (
+                        <form action={editPengeluaranHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                          <input type="hidden" name="id" value={e.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Kategori</label>
+                            <select
+                              name="category"
+                              defaultValue={e.category}
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            >
+                              <option value="bbm">BBM</option>
+                              <option value="perawatan_kendaraan">Perawatan Kendaraan</option>
+                              <option value="material_operasional">Pembelian Material Pabrik</option>
+                              <option value="konsumsi">Konsumsi Harian</option>
+                              <option value="bonus_driver">Bonus Driver</option>
+                              <option value="uang_makan_driver">Uang Makan Driver</option>
+                              <option value="bonus_pengantaran_om_agung">Bonus Pengantaran Om Agung</option>
+                              <option value="bonus_produksi_om_agung">Bonus Produksi Om Agung</option>
+                              <option value="lainnya">Lain-lain</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Keterangan</label>
+                            <input
+                              type="text"
+                              name="description"
+                              defaultValue={e.description}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Nominal (Rp)</label>
+                            <CurrencyInput
+                              name="amount"
+                              min={1}
+                              defaultValue={e.amount}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button
+                              type="submit"
+                              className="w-full bg-rose-700 hover:bg-rose-600 text-white font-semibold py-2 px-3 rounded-lg text-xs"
+                            >
+                              Simpan Pengeluaran
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
         </section>
       </div>
     </main>
