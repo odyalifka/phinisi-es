@@ -1145,9 +1145,10 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
   const methodRaw = String(formData.get('method') || '').trim().toLowerCase();
   const method = methodRaw === 'transfer' ? 'transfer' : methodRaw === 'cash' ? 'cash' : '';
   const notes = String(formData.get('notes') || '').trim();
+  const newAmount = Math.round(Number(formData.get('amount') || 0));
 
-  if (!id || !method) {
-    redirectWith('error', 'Data pembayaran piutang atau metode pembayaran tidak valid.');
+  if (!id || !method || !Number.isFinite(newAmount) || newAmount <= 0) {
+    redirectWith('error', 'Data pembayaran piutang, metode pembayaran, atau nominal (> 0) tidak valid.');
   }
 
   const todayWita = getTodayWita();
@@ -1156,28 +1157,68 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
   try {
     await pool.query('BEGIN');
 
-    const res = await pool.query(
-      `SELECT id, payment_date, amount, method, notes
+    const payRes = await pool.query(
+      `SELECT id, receivable_id, payment_date, amount, method, notes
        FROM receivable_payments
        WHERE id = $1::uuid`,
       [id]
     );
-    const row = res.rows[0];
-    if (!row) {
+    const payRow = payRes.rows[0];
+    if (!payRow) {
       throw new Error('Data pembayaran piutang tidak ditemukan.');
     }
-    if (session.role !== 'owner' && String(row.payment_date) !== todayWita) {
+    if (session.role !== 'owner' && String(payRow.payment_date) !== todayWita) {
       throw new Error('Staff hanya dapat mengedit pembayaran piutang pada tanggal hari ini.');
     }
 
-    const updatedNotes = notes || String(row.notes || '');
+    const recRes = await pool.query(
+      `SELECT id, total_billed, remaining_balance, status
+       FROM receivables
+       WHERE id = $1
+       FOR UPDATE`,
+      [payRow.receivable_id]
+    );
+    const recRow = recRes.rows[0];
+    if (!recRow || recRow.status === 'voided') {
+      throw new Error('Data piutang induk tidak ditemukan atau sudah dibatalkan (void).');
+    }
+
+    const oldAmount = Math.round(Number(payRow.amount || 0));
+    const oldRemaining = Math.round(Number(recRow.remaining_balance || 0));
+    const maxAllowedAmount = oldRemaining + oldAmount;
+
+    if (newAmount > maxAllowedAmount) {
+      throw new Error(
+        `Nominal baru (Rp ${newAmount.toLocaleString('id-ID')}) melebihi batas maksimal sisa tagihan (Rp ${maxAllowedAmount.toLocaleString('id-ID')}).`
+      );
+    }
+
+    const deltaAmount = newAmount - oldAmount;
+    const newRemaining = Math.max(0, oldRemaining - deltaAmount);
+    const newStatus =
+      newRemaining <= 0
+        ? 'paid'
+        : recRow.status === 'paid'
+          ? 'partial'
+          : String(recRow.status);
+
+    const updatedNotes = notes || String(payRow.notes || '');
 
     await pool.query(
       `UPDATE receivable_payments
-       SET method = $1::payment_method,
-           notes = $2
-       WHERE id = $3::uuid`,
-      [method, updatedNotes, id]
+       SET amount = $1,
+           method = $2::payment_method,
+           notes = $3
+       WHERE id = $4::uuid`,
+      [newAmount, method, updatedNotes, id]
+    );
+
+    await pool.query(
+      `UPDATE receivables
+       SET remaining_balance = $1,
+           status = $2
+       WHERE id = $3`,
+      [newRemaining, newStatus, payRow.receivable_id]
     );
 
     await writeAuditLog({
@@ -1185,25 +1226,34 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
       recordId: id,
       actionType: 'UPDATE',
       oldValues: {
-        payment_date: row.payment_date,
-        amount: Number(row.amount),
-        method: row.method,
-        notes: row.notes,
+        receivable_id: payRow.receivable_id,
+        payment_date: payRow.payment_date,
+        amount: oldAmount,
+        method: payRow.method,
+        notes: payRow.notes,
+        remaining_balance: oldRemaining,
+        status: recRow.status,
       },
       newValues: {
-        payment_date: row.payment_date,
-        amount: Number(row.amount),
+        receivable_id: payRow.receivable_id,
+        payment_date: payRow.payment_date,
+        amount: newAmount,
         method,
         notes: updatedNotes,
+        remaining_balance: newRemaining,
+        status: newStatus,
       },
       session,
-      reason: 'Koreksi metode pembayaran piutang hari ini',
+      reason: 'Koreksi nominal dan/atau metode pembayaran piutang hari ini dengan rekonsiliasi saldo',
     });
 
     await pool.query('COMMIT');
     void actorId;
     revalidatePath('/');
-    redirectWith('success', `Metode pembayaran piutang berhasil diperbarui menjadi ${method.toUpperCase()}.`);
+    redirectWith(
+      'success',
+      `Pembayaran piutang diperbarui menjadi Rp ${newAmount.toLocaleString('id-ID')} (${method.toUpperCase()}). Sisa piutang kini Rp ${newRemaining.toLocaleString('id-ID')}.`
+    );
   } catch (err: unknown) {
     await pool.query('ROLLBACK').catch(() => {});
     const msg = err instanceof Error ? err.message : 'Gagal mengedit pembayaran piutang.';

@@ -1242,8 +1242,18 @@ export default function StaffDashboard({
                       </div>
 
                       {isEditing && (
-                        <form action={editPembayaranPiutangHariIni} className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t">
+                        <form action={editPembayaranPiutangHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
                           <input type="hidden" name="id" value={pay.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Nominal (Rp)</label>
+                            <CurrencyInput
+                              name="amount"
+                              min={1}
+                              defaultValue={pay.amount}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs font-semibold"
+                            />
+                          </div>
                           <div>
                             <label className="block text-[11px] font-medium mb-1">Metode Pembayaran</label>
                             <select
@@ -1260,7 +1270,7 @@ export default function StaffDashboard({
                             <input
                               type="text"
                               name="notes"
-                              placeholder="Contoh: Salah pilih cash, masuk transfer"
+                              placeholder="Contoh: Salah input nominal / metode"
                               className="w-full border bg-white rounded-lg p-2 text-xs"
                             />
                           </div>
@@ -1269,7 +1279,7 @@ export default function StaffDashboard({
                               type="submit"
                               className="w-full bg-amber-700 hover:bg-amber-600 text-white font-semibold py-2 px-3 rounded-lg text-xs"
                             >
-                              Simpan Metode
+                              Simpan Perubahan
                             </button>
                           </div>
                         </form>
