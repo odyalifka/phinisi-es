@@ -75,8 +75,7 @@ export default function OwnerDashboard({
     ``,
     `*C. SALDO KAS PABRIK SAAT INI*`,
     `- Saldo Kas Pabrik: ${rp(cash.saldo_kas_pabrik_sekarang)}`,
-    `- Kewajiban Bonus Belum Dibayar: ${rp(cash.kewajiban_bonus_driver_belum_dibayar)}`,
-    `- Aman Diserahkan ke Owner: ${rp(cash.aman_diserahkan_ke_owner)}`,
+    `- Total Diterima Owner (Akumulasi): ${rp(data.totalHandoversAllTime ?? m.penyerahanKeOwner)}`,
   ].join('\n');
 
   const latestIceOpnameMap = new Map<string, { actual_qty: number; theoretical_qty: number; opname_date: string }>(
@@ -137,11 +136,26 @@ export default function OwnerDashboard({
             <p className="text-2xl font-bold text-slate-900 mt-1">{rp(cash.saldo_kas_pabrik_sekarang)}</p>
             <p className="text-xs text-slate-400 mt-1">Total Tunai Masuk: {rp(cash.total_uang_tunai_masuk)}</p>
           </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <p className="text-xs font-medium text-slate-500 uppercase">Aman Diserahkan ke Owner</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-1">{rp(cash.aman_diserahkan_ke_owner)}</p>
-            <p className="text-xs text-slate-400 mt-1">Sisa kas pabrik siap diserahkan (minimal Rp 0)</p>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
+            <p className="text-xs font-medium text-slate-500 uppercase">Rekapan Historis Serah Terima Owner</p>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs text-slate-600">Kas Pabrik Teoretis Harus Diserahkan:</span>
+              <span className="text-base font-bold text-emerald-700">
+                {rp(Math.max(Number(cash.saldo_kas_pabrik_sekarang || 0), 0))}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2 border-t border-slate-100 pt-2">
+              <span className="text-xs text-slate-600">Total Diterima Owner (Cash + Transfer):</span>
+              <span className="text-base font-bold text-slate-900">
+                {rp(data.totalHandoversAllTime ?? m.penyerahanKeOwner)}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Akumulasi seluruh serah terima ke owner termasuk catatan historis.
+            </p>
           </div>
+
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Keuntungan Bersih ({data.range.label})</p>
             <p className={`text-2xl font-bold mt-1 ${m.keuntunganBersih >= 0 ? 'text-blue-900' : 'text-rose-600'}`}>
