@@ -194,6 +194,7 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     plasticOpnameHistRes,
     plasticPurchaseHistRes,
     iceOpnameHistRes,
+    allHandoversRes,
     customersRes,
     driversRes,
     allReceivablesRes,
@@ -224,6 +225,17 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
       FROM ice_opnames
       ORDER BY size, created_at DESC
     `),
+    pool.query(
+        `SELECT id,
+                handover_date::text AS handover_date,
+                amount_handed_over,
+                balance_before,
+                balance_after,
+                notes,
+                created_at
+         FROM cash_handovers
+         ORDER BY handover_date DESC, created_at DESC`
+      ),
     pool.query(`SELECT id, name, phone FROM factory_customers ORDER BY name ASC`),
     pool.query(`SELECT id, name, is_active FROM drivers ORDER BY name ASC`),
     pool.query(`
@@ -301,5 +313,10 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     recentExpenses: recentExpRes.rows,
     auditLogs: auditLogsRes.rows,
     periodReport,
+    allHandovers: allHandoversRes.rows,
+    totalHandoversAllTime: allHandoversRes.rows.reduce(
+      (sum, r) => sum + Number(r.amount_handed_over || 0),
+      0
+    ),
   };
 }
