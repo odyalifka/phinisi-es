@@ -5,20 +5,6 @@ export async function getStaffDashboardData(today: string, customerQuery: string
   const cleanSearch = String(customerQuery || '').trim();
   console.error('[42P18_ENTRY_STAFF]', { today, customerQuery, safeToday, cleanSearch });
 
-  async function runQuery<T>(label: string, fn: () => Promise<T>): Promise<T> {
-  try {
-    return await fn();
-  } catch (err) {
-    console.error(`[42P18_TRACE] Failed at query: ${label}`, {
-      safeToday,
-      cleanSearch,
-      code: (err as { code?: string })?.code,
-      message: (err as { message?: string })?.message,
-    });
-    throw err;
-  }
-}
-
   const [
     iceStockRes,
     plasticStockRes,
@@ -134,7 +120,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        ORDER BY rp.created_at DESC`,
       [safeToday]
     ),
-    // 1. Uang Start Awal Mingguan (cash) aktif untuk tanggal operasional $1
+    pool.query(`SELECT MAX(opname_date)::text AS last_opname_date FROM ice_opnames`),
     pool.query(
       `SELECT week_start_date::text AS week_start_date,
               start_cash_amount::numeric AS start_cash_amount,
@@ -145,8 +131,6 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        LIMIT 1`,
       [safeToday]
     ),
-
-    // 2. Saldo berjalan saat ini (otomatis berkurang / menjadi 0 saat Serah Terima ke Owner)
     pool.query(
       `WITH start_cash AS (
          SELECT COALESCE((
@@ -337,8 +321,6 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        CROSS JOIN week_actual_handover wah`,
       [safeToday]
     ),
-    
-    pool.query(`SELECT MAX(opname_date)::text AS last_opname_date FROM ice_opnames`),
     pool.query(
       `WITH dist_today AS (
          SELECT
