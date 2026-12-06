@@ -90,7 +90,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     pool.query(
       `SELECT id, event_date::text AS event_date, size, gross_qty, damaged_product_qty, good_qty, damaged_plastic_qty, notes, is_voided
        FROM productions
-       WHERE event_date = $1::date
+       WHERE event_date = ($1::varchar)::date
        ORDER BY created_at DESC`,
       [safeToday]
     ),
@@ -198,13 +198,17 @@ export async function getStaffDashboardData(today: string, customerQuery: string
 
     // 3. Evaluasi selisih periode minggu sebelumnya (2026-11-30 s.d. 2026-12-06),
     //    hanya aktif jika tanggal operasional hari ini ($1) sudah melewati akhir minggu (2026-12-06)
-    pool.query(
-      `WITH target_week AS (
+      pool.query(
+      `WITH params AS (
+         SELECT ($1::varchar)::date AS ref_date
+       ),
+       target_week AS (
          SELECT
-          ($1::text)::date AS ref_date,
+           p.ref_date,
            '2026-11-30'::date AS week_start,
            '2026-12-06'::date AS week_end,
-           (($1::text)::date > '2026-12-06'::date) AS is_visible
+           (p.ref_date > '2026-12-06'::date) AS is_visible
+         FROM params p
        ),
        week_start_cash AS (
          SELECT COALESCE((
