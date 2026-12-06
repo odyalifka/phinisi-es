@@ -1,7 +1,8 @@
 import { pool } from '../db';
 
 export async function getStaffDashboardData(today: string, customerQuery: string) {
-  const cleanSearch = customerQuery.trim();
+  const safeToday = String(today || '').trim() || new Date().toISOString().slice(0, 10);
+  const cleanSearch = String(customerQuery || '').trim();
 
   const [
     iceStockRes,
@@ -41,7 +42,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
            JOIN distributions d ON d.id = r.distribution_id
            WHERE r.status::text IN ('unpaid', 'partial')
              AND r.remaining_balance > 0
-             AND (c.name ILIKE $1 OR COALESCE(c.phone, '') ILIKE $1)
+             AND (c.name ILIKE CAST($1 AS text) OR COALESCE(c.phone, '') ILIKE CAST($1 AS text))
            ORDER BY r.event_date ASC
            LIMIT 15`,
           [`%${cleanSearch}%`]
@@ -91,7 +92,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        FROM productions
        WHERE event_date = $1::date
        ORDER BY created_at DESC`,
-      [today]
+      [safeToday]
     ),
     pool.query(
       `SELECT d.id, d.event_date::text AS event_date, d.dist_type, d.driver_name,
@@ -100,14 +101,14 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        LEFT JOIN factory_customers c ON c.id = d.customer_id
        WHERE d.event_date = $1::date
        ORDER BY d.created_at DESC`,
-      [today]
+      [safeToday]
     ),
     pool.query(
       `SELECT id, expense_date::text AS expense_date, category, description, amount, receipt_url, is_voided
        FROM expenses
        WHERE expense_date = $1::date AND source = 'factory_cash'
        ORDER BY created_at DESC`,
-      [today]
+      [safeToday]
     ),
     pool.query(
       `SELECT rp.id, rp.payment_date::text AS payment_date, c.name AS customer_name, rp.amount, rp.method
@@ -116,7 +117,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        JOIN factory_customers c ON c.id = r.customer_id
        WHERE rp.payment_date = $1::date
        ORDER BY rp.created_at DESC`,
-      [today]
+      [safeToday]
     ),
     // 1. Uang Start Awal Mingguan (cash) aktif untuk tanggal operasional $1
     pool.query(
@@ -127,7 +128,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        WHERE week_start_date <= $1::date
        ORDER BY week_start_date DESC
        LIMIT 1`,
-      [today]
+      [safeToday]
     ),
 
     // 2. Saldo berjalan saat ini (otomatis berkurang / menjadi 0 saat Serah Terima ke Owner)
@@ -192,7 +193,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
          ti.total_transfer_in,
          ch.total_transfer_handed_over
        FROM start_cash sc, cash_in ci, cash_out co, cash_handed ch, transfer_in ti`,
-      [today]
+      [safeToday]
     ),
 
     // 3. Evaluasi selisih periode minggu sebelumnya (2026-11-30 s.d. 2026-12-06),
@@ -299,7 +300,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        CROSS JOIN week_cash_out wco
        CROSS JOIN week_transfer_in wti
        CROSS JOIN week_actual_handover wah`,
-      [today]
+      [safeToday]
     ),
     pool.query(`SELECT MAX(opname_date)::text AS last_opname_date FROM ice_opnames`),
     pool.query(
@@ -336,7 +337,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
          ((d.cash_sales + r.cash_receivable_paid) - (e.cash_expenses + d.driver_bonus_cash_taken)) AS cash_to_hold_or_handover,
          (d.transfer_sales + r.transfer_receivable_paid) AS transfer_in_total
        FROM dist_today d, rec_today r, exp_today e`,
-      [today]
+      [safeToday]
     ),
   ]);
 
