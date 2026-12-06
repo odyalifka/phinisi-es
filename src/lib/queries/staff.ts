@@ -90,7 +90,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     pool.query(
       `SELECT id, event_date::text AS event_date, size, gross_qty, damaged_product_qty, good_qty, damaged_plastic_qty, notes, is_voided
        FROM productions
-       WHERE event_date = ($1::text)::date
+       WHERE event_date = CAST($1 AS date)
        ORDER BY created_at DESC`,
       [safeToday]
     ),
@@ -99,14 +99,14 @@ export async function getStaffDashboardData(today: string, customerQuery: string
               c.name AS customer_name, d.size, d.qty, d.payment_method, d.is_voided, d.notes
        FROM distributions d
        LEFT JOIN factory_customers c ON c.id = d.customer_id
-       WHERE d.event_date = ($1::text)::date
+       WHERE d.event_date = CAST($1 AS date)
        ORDER BY d.created_at DESC`,
       [safeToday]
     ),
     pool.query(
       `SELECT id, expense_date::text AS expense_date, category, description, amount, receipt_url, is_voided
        FROM expenses
-       WHERE expense_date = ($1::text)::date AND source = 'factory_cash'
+       WHERE expense_date = CAST($1 AS date) AND source = 'factory_cash'
        ORDER BY created_at DESC`,
       [safeToday]
     ),
@@ -115,7 +115,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        FROM receivable_payments rp
        JOIN receivables r ON r.id = rp.receivable_id
        JOIN factory_customers c ON c.id = r.customer_id
-       WHERE rp.payment_date = ($1::text)::date
+       WHERE rp.payment_date = CAST($1 AS date)
        ORDER BY rp.created_at DESC`,
       [safeToday]
     ),
@@ -125,7 +125,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
               start_cash_amount::numeric AS start_cash_amount,
               notes
        FROM weekly_cash_starts
-       WHERE week_start_date <= ($1::text)::date
+       WHERE week_start_date <= CAST($1 AS date)
        ORDER BY week_start_date DESC
        LIMIT 1`,
       [safeToday]
@@ -137,7 +137,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
          SELECT COALESCE((
            SELECT start_cash_amount::numeric
            FROM weekly_cash_starts
-           WHERE week_start_date <= ($1::text)::date
+           WHERE week_start_date <= CAST($1 AS date)
            ORDER BY week_start_date DESC
            LIMIT 1
          ), 0) AS weekly_start_cash
@@ -201,10 +201,10 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     pool.query(
       `WITH target_week AS (
          SELECT
-           ($1::text)::date AS ref_date,
+           CAST($1 AS date) AS ref_date,
            '2026-11-30'::date AS week_start,
            '2026-12-06'::date AS week_end,
-           (($1::text)::date > '2026-12-06'::date) AS is_visible
+           (CAST($1 AS date) > '2026-12-06'::date) AS is_visible
        ),
        week_start_cash AS (
          SELECT COALESCE((
@@ -311,7 +311,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
            COALESCE(SUM(CASE WHEN payment_method::text = 'transfer' THEN total_amount ELSE 0 END), 0) AS transfer_sales,
            COALESCE(SUM(CASE WHEN dist_type::text = 'delivery' THEN total_driver_bonus ELSE 0 END), 0) AS driver_bonus_cash_taken
          FROM distributions
-         WHERE event_date = $1::date AND is_voided = FALSE
+         WHERE event_date = CAST($1 AS date) AND is_voided = FALSE
        ),
        rec_today AS (
          SELECT
@@ -319,12 +319,12 @@ export async function getStaffDashboardData(today: string, customerQuery: string
            COALESCE(SUM(CASE WHEN rp.method::text = 'transfer' THEN rp.amount ELSE 0 END), 0) AS transfer_receivable_paid
          FROM receivable_payments rp
          JOIN receivables r ON r.id = rp.receivable_id
-         WHERE rp.payment_date = $1::date AND r.status::text <> 'voided'
+         WHERE rp.payment_date = CAST($1 AS date) AND r.status::text <> 'voided'
        ),
        exp_today AS (
          SELECT COALESCE(SUM(amount), 0) AS cash_expenses
          FROM expenses
-         WHERE expense_date = $1::date AND is_voided = FALSE AND source = 'factory_cash'
+         WHERE expense_date = CAST($1 AS date) AND is_voided = FALSE AND source = 'factory_cash'
        )
        SELECT
          (d.cash_sales + r.cash_receivable_paid) AS cash_in_total,
