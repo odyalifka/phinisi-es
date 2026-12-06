@@ -3,6 +3,20 @@ import { pool } from '../db';
 export async function getStaffDashboardData(today: string, customerQuery: string) {
   const safeToday = String(today || '').trim() || new Date().toISOString().slice(0, 10);
   const cleanSearch = String(customerQuery || '').trim();
+  
+  async function runQuery<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    console.error(`[42P18_TRACE] Failed at query: ${label}`, {
+      safeToday,
+      cleanSearch,
+      code: (err as { code?: string })?.code,
+      message: (err as { message?: string })?.message,
+    });
+    throw err;
+  }
+}
 
   const [
     iceStockRes,
