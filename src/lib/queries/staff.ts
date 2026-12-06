@@ -377,8 +377,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     ),
   ]);
 
-  console.error('[LAST_WEEK_DEBUG]', prevWeekEvalRes.rows[0]);
-
+  console.error('[DYNAMIC_WEEK_EVAL]', prevWeekEvalRes.rows[0]);
   const rawCash = todayCashRes.rows[0] || {};
 
   return {
