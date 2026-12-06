@@ -203,6 +203,7 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     recentProdRes,
     recentExpRes,
     auditLogsRes,
+    transferSummaryRes,
     periodReport,
   ] = await Promise.all([
     pool.query(`SELECT * FROM v_factory_cash_summary`),
@@ -287,6 +288,25 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
       ORDER BY changed_at DESC
       LIMIT 20
     `),
+    pool.query(`
+      SELECT
+        COALESCE((
+          SELECT SUM(total_amount)
+          FROM distributions
+          WHERE is_voided = FALSE AND payment_method::text = 'transfer'
+        ), 0)::numeric
+        +
+        COALESCE((
+          SELECT SUM(rp.amount)
+          FROM receivable_payments rp
+          JOIN receivables r ON r.id = rp.receivable_id
+          WHERE rp.method::text = 'transfer' AND r.status::text <> 'voided'
+        ), 0)::numeric AS total_transfer_masuk,
+        COALESCE((
+          SELECT SUM(transfer_handed_over)
+          FROM cash_handovers
+        ), 0)::numeric AS total_transfer_diserahkan
+    `),
     getOwnerReportPeriodData(range.start, range.end),
   ]);
 
@@ -313,6 +333,10 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     recentExpenses: recentExpRes.rows,
     auditLogs: auditLogsRes.rows,
     periodReport,
+    transferSummary: transferSummaryRes.rows[0] || {
+      total_transfer_masuk: 0,
+      total_transfer_diserahkan: 0,
+    },
     allHandovers: allHandoversRes.rows,
     totalHandoversAllTime: allHandoversRes.rows.reduce(
       (sum, r) => sum + Number(r.amount_handed_over || 0),

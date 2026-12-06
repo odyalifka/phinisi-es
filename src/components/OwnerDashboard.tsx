@@ -99,6 +99,10 @@ export default function OwnerDashboard({
     daysSinceOpname = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   }
 
+  const totalTransferMasuk = Number(data.transferSummary?.total_transfer_masuk || 0);
+  const totalTransferDiserahkan = Number(data.transferSummary?.total_transfer_diserahkan || 0);
+  const saldoTransferStaf = Math.max(totalTransferMasuk - totalTransferDiserahkan, 0);
+
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8 text-slate-800">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -162,6 +166,22 @@ export default function OwnerDashboard({
               {rp(m.keuntunganBersih)}
             </p>
             <p className="text-xs text-slate-400 mt-1">Setoran ke owner tidak mengurangi laba</p>
+          </div>
+        </section>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p className="text-xs font-medium text-slate-500 uppercase">Cash di Kas Pabrik</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{rp(cash.saldo_kas_pabrik_sekarang)}</p>
+            <p className="text-xs text-slate-400 mt-1">Uang tunai kas pabrik berjalan</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p className="text-xs font-medium text-slate-500 uppercase">Saldo Transfer di Staf</p>
+            <p className="text-2xl font-bold text-blue-900 mt-1">{rp(saldoTransferStaf)}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Total Transfer Masuk: {rp(totalTransferMasuk)} · Diserahkan: {rp(totalTransferDiserahkan)} (reset ke Rp 0 saat disetor)
+            </p>
           </div>
         </section>
 
@@ -494,21 +514,25 @@ export default function OwnerDashboard({
               </button>
             </form>
 
-          <form action={simpanSerahKasOwner} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">
+            <form action={simpanSerahKasOwner} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">
             <h3 className="font-bold text-base text-teal-900 border-b pb-2">Serah Terima Kas ke Owner</h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               <div>
                 <label className="block font-medium mb-1">Tanggal Setor</label>
                 <input type="date" name="handover_date" defaultValue={today} required className="w-full border rounded p-2" />
               </div>
               <div>
-                <label className="block font-medium mb-1">Nominal Diserahkan (Rp)</label>
-                <input type="number" name="amount_handed_over" min="1" required className="w-full border rounded p-2" />
+                <label className="block font-medium mb-1">Nominal Cash (Rp)</label>
+                <input type="number" name="cash_handed_over" min="0" defaultValue="0" required className="w-full border rounded p-2" />
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Nominal Transfer (Rp)</label>
+                <input type="number" name="transfer_handed_over" min="0" defaultValue="0" required className="w-full border rounded p-2" />
               </div>
             </div>
             <div>
               <label className="block font-medium mb-1">Catatan Setoran</label>
-              <input type="text" name="notes" placeholder="Contoh: Setoran kas harian" className="w-full border rounded p-2" />
+              <input type="text" name="notes" placeholder="Contoh: Setoran kas & transfer ke owner" className="w-full border rounded p-2" />
             </div>
             <button type="submit" className="w-full bg-teal-800 hover:bg-teal-700 text-white font-semibold py-2 rounded-lg">
               Catat Setoran ke Owner

@@ -866,11 +866,13 @@ export async function simpanSerahKasOwner(formData: FormData) {
   }
 
   const handover_date = String(formData.get('handover_date'));
-  const amount_handed_over = Number(formData.get('amount_handed_over') || 0);
+  const cash_handed_over = Math.max(0, Number(formData.get('cash_handed_over') || 0));
+  const transfer_handed_over = Math.max(0, Number(formData.get('transfer_handed_over') || 0));
+  const amount_handed_over = cash_handed_over + transfer_handed_over;
   const notes = String(formData.get('notes') || 'Setoran kas ke owner').trim();
 
   if (amount_handed_over <= 0) {
-    redirectWith('error', 'Nominal serah terima kas harus lebih dari 0.');
+    redirectWith('error', 'Nominal serah terima (cash atau transfer) harus lebih dari 0.');
   }
   const actorId = await resolveActorId(session.id);
 
@@ -897,6 +899,12 @@ export async function simpanSerahKasOwner(formData: FormData) {
     if (name === 'handover_date') {
       cols.push(name);
       vals.push(handover_date);
+    } else if (name === 'cash_handed_over') {
+      cols.push(name);
+      vals.push(cash_handed_over);
+    } else if (name === 'transfer_handed_over') {
+      cols.push(name);
+      vals.push(transfer_handed_over);
     } else if (name === 'amount_handed_over') {
       cols.push(name);
       vals.push(amount_handed_over);
