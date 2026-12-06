@@ -159,11 +159,11 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
     `SELECT COALESCE((
        SELECT start_cash_amount::numeric
        FROM weekly_cash_starts
-       WHERE week_start_date <= CAST($2 AS date)
+       WHERE week_start_date <= CAST($1 AS date)
        ORDER BY week_start_date DESC
        LIMIT 1
      ), 0) AS start_cash`,
-    [start, end]
+    [end]
   );
   const uangStartAwalPeriode = Number(startCashPeriodRes.rows[0]?.start_cash || 0);
 
