@@ -42,7 +42,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
                 COALESCE(SUM(damaged_plastic_qty), 0)::integer AS damaged_plastic_qty,
                 COALESCE(SUM(plastic_total_cost), 0)::numeric AS plastic_cost
          FROM productions
-         WHERE event_date BETWEEN $1::date AND $2::date AND is_voided = FALSE
+         WHERE event_date BETWEEN CAST($1 AS date) AND CAST($2 AS date) AND is_voided = FALSE
          GROUP BY size
          ORDER BY size`,
         [start, end]
@@ -53,7 +53,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
                 COALESCE(SUM(total_amount), 0)::numeric AS total_omzet,
                 COALESCE(SUM(total_driver_bonus), 0)::numeric AS total_bonus
          FROM distributions
-         WHERE event_date BETWEEN $1::date AND $2::date AND is_voided = FALSE
+         WHERE event_date BETWEEN CAST($1 AS date) AND CAST($2 AS date) AND is_voided = FALSE
          GROUP BY dist_type, payment_method, size
          ORDER BY dist_type, size`,
         [start, end]
@@ -64,7 +64,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
          FROM receivables r
          JOIN factory_customers c ON c.id = r.customer_id
          JOIN distributions d ON d.id = r.distribution_id
-         WHERE r.event_date BETWEEN $1::date AND $2::date AND r.status::text <> 'voided'
+         WHERE r.event_date BETWEEN CAST($1 AS date) AND CAST($2 AS date) AND r.status::text <> 'voided'
          ORDER BY r.event_date DESC`,
         [start, end]
       ),
@@ -74,14 +74,14 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
          FROM receivable_payments rp
          JOIN receivables r ON r.id = rp.receivable_id
          JOIN factory_customers c ON c.id = r.customer_id
-         WHERE rp.payment_date BETWEEN $1::date AND $2::date AND r.status::text <> 'voided'
+         WHERE rp.payment_date BETWEEN CAST($1 AS date) AND CAST($2 AS date) AND r.status::text <> 'voided'
          ORDER BY rp.payment_date DESC, rp.created_at DESC`,
         [start, end]
       ),
       pool.query(
         `SELECT id, expense_date::text AS expense_date, category, description, amount, source, receipt_url
          FROM expenses
-         WHERE expense_date BETWEEN $1::date AND $2::date AND is_voided = FALSE
+         WHERE expense_date BETWEEN CAST($1 AS date) AND CAST($2 AS date) AND is_voided = FALSE
          ORDER BY expense_date DESC, created_at DESC`,
         [start, end]
       ),
@@ -92,7 +92,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
                 COALESCE(SUM(CASE WHEN bonus_status = 'paid' THEN total_driver_bonus ELSE 0 END), 0)::numeric AS paid_bonus,
                 COALESCE(SUM(CASE WHEN bonus_status = 'unpaid' THEN total_driver_bonus ELSE 0 END), 0)::numeric AS unpaid_bonus
          FROM distributions
-         WHERE event_date BETWEEN $1::date AND $2::date AND is_voided = FALSE AND dist_type = 'delivery'
+         WHERE event_date BETWEEN CAST($1 AS date) AND CAST($2 AS date) AND is_voided = FALSE AND dist_type = 'delivery'
          GROUP BY COALESCE(driver_name, 'Tanpa Nama')
          ORDER BY total_bonus DESC`,
         [start, end]
@@ -107,7 +107,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
                 balance_after,
                 notes
          FROM cash_handovers
-         WHERE handover_date BETWEEN $1::date AND $2::date
+         WHERE handover_date BETWEEN CAST($1 AS date) AND CAST($2 AS date)
          ORDER BY handover_date DESC, created_at DESC`,
         [start, end]
       ),
