@@ -210,16 +210,36 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        FROM start_cash sc, cash_in ci, cash_out co, cash_handed ch, transfer_in ti`,
       [safeToday]
     ),
-
-    // 3. Evaluasi selisih periode minggu sebelumnya (2026-11-30 s.d. 2026-12-06),
-    //    hanya aktif jika tanggal operasional hari ini ($1) sudah melewati akhir minggu (2026-12-06)
     pool.query(
-      `WITH target_week AS (
+      `WITH ref_input AS (
+         SELECT CAST($1 AS date) AS ref_date
+       ),
+       last_activity AS (
+         SELECT COALESCE(
+           (
+             SELECT MAX(dt)
+             FROM (
+               SELECT handover_date AS dt FROM cash_handovers, ref_input WHERE handover_date <= ref_input.ref_date
+               UNION ALL
+               SELECT event_date AS dt FROM distributions, ref_input WHERE is_voided = FALSE AND event_date <= ref_input.ref_date
+               UNION ALL
+               SELECT payment_date AS dt FROM receivable_payments, ref_input WHERE payment_date <= ref_input.ref_date
+               UNION ALL
+               SELECT expense_date AS dt FROM expenses, ref_input WHERE is_voided = FALSE AND source = 'factory_cash' AND expense_date <= ref_input.ref_date
+             ) all_dates
+           ),
+           (SELECT ref_date FROM ref_input)
+         ) AS anchor_date
+       ),
+       target_week AS (
          SELECT
-           CAST($1 AS date) AS ref_date,
-           '2026-11-30'::date AS week_start,
-           '2026-12-06'::date AS week_end,
-           (CAST($1 AS date) > '2026-12-06'::date) AS is_visible
+           ri.ref_date,
+           la.anchor_date,
+           date_trunc('week', la.anchor_date::timestamp)::date AS week_start,
+           (date_trunc('week', la.anchor_date::timestamp)::date + INTERVAL '6 days')::date AS week_end,
+           TRUE AS is_visible
+         FROM ref_input ri
+         CROSS JOIN last_activity la
        ),
        week_start_cash AS (
          SELECT COALESCE((
@@ -317,6 +337,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        CROSS JOIN week_actual_handover wah`,
       [safeToday]
     ),
+    
     pool.query(`SELECT MAX(opname_date)::text AS last_opname_date FROM ice_opnames`),
     pool.query(
       `WITH dist_today AS (
@@ -355,7 +376,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
       [safeToday]
     ),
   ]);
-  
+
   console.error('[LAST_WEEK_DEBUG]', prevWeekEvalRes.rows[0]);
 
   const rawCash = todayCashRes.rows[0] || {};
