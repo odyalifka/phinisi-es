@@ -254,6 +254,26 @@ export default function OwnerDashboard({
                 <span>Penyerahan Uang ke Owner (Non-Biaya Operasional)</span>
                 <span>{rp(m.penyerahanKeOwner)}</span>
               </div>
+              <div className="flex justify-between text-slate-700 border-t border-emerald-200 pt-1.5">
+                <span>Uang Start Awal Mingguan (Cash)</span>
+                <span>{rp(m.uangStartAwalPeriode ?? 0)}</span>
+              </div>
+              <div className="flex justify-between font-bold text-teal-950">
+                <span>Cash di Kas Pabrik Seharusnya (Periode Ini)</span>
+                <span>{rp(m.cashSeharusnyaPeriode ?? 0)}</span>
+              </div>
+              <div className="flex justify-between text-emerald-900 font-semibold">
+                <span>Cash Telah Diterima Owner (Periode Ini)</span>
+                <span>{rp(m.cashTelahDiterimaPeriode ?? 0)}</span>
+              </div>
+              <div className="flex justify-between font-bold text-indigo-950 border-t border-emerald-200 pt-1.5">
+                <span>Saldo Transfer di Staff Seharusnya (Periode Ini)</span>
+                <span>{rp(m.transferSeharusnyaPeriode ?? m.penerimaanTransferTotal)}</span>
+              </div>
+              <div className="flex justify-between text-indigo-800 font-semibold">
+                <span>Transfer Telah Diterima Owner (Periode Ini)</span>
+                <span>{rp(m.transferTelahDiterimaPeriode ?? 0)}</span>
+              </div>
               <p className="text-[11px] text-slate-500 pt-1">
                 * Pembayaran piutang lama dicatat sebagai penerimaan pada tanggal uang diterima dan tidak dihitung ulang sebagai penjualan baru.
               </p>

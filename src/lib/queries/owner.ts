@@ -97,8 +97,15 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
          ORDER BY total_bonus DESC`,
         [start, end]
       ),
-      pool.query(
-        `SELECT id, handover_date::text AS handover_date, amount_handed_over, balance_before, balance_after, notes
+        pool.query(
+        `SELECT id,
+                handover_date::text AS handover_date,
+                amount_handed_over,
+                cash_handed_over,
+                transfer_handed_over,
+                balance_before,
+                balance_after,
+                notes
          FROM cash_handovers
          WHERE handover_date BETWEEN $1::date AND $2::date
          ORDER BY handover_date DESC, created_at DESC`,
@@ -148,7 +155,34 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
   const bonusSudahDibayar = bonusPeriodRes.rows.reduce((sum, r) => sum + Number(r.paid_bonus || 0), 0);
   const bonusKewajibanBelumDibayar = bonusPeriodRes.rows.reduce((sum, r) => sum + Number(r.unpaid_bonus || 0), 0);
   const penyerahanKeOwner = handoverPeriodRes.rows.reduce((sum, r) => sum + Number(r.amount_handed_over || 0), 0);
+  const startCashPeriodRes = await pool.query(
+    `SELECT COALESCE((
+       SELECT start_cash_amount::numeric
+       FROM weekly_cash_starts
+       WHERE week_start_date <= $2::date
+       ORDER BY week_start_date DESC
+       LIMIT 1
+     ), 0) AS start_cash`,
+    [start, end]
+  );
+  const uangStartAwalPeriode = Number(startCashPeriodRes.rows[0]?.start_cash || 0);
 
+  const cashTelahDiterimaPeriode = handoverPeriodRes.rows.reduce((sum, r) => {
+    const c = Number(r.cash_handed_over || 0);
+    const t = Number(r.transfer_handed_over || 0);
+    const legacy = Number(r.amount_handed_over || 0);
+    return sum + (c > 0 || t > 0 ? c : legacy);
+  }, 0);
+
+  const transferTelahDiterimaPeriode = handoverPeriodRes.rows.reduce(
+    (sum, r) => sum + Number(r.transfer_handed_over || 0),
+    0
+  );
+
+  const cashSeharusnyaPeriode =
+    uangStartAwalPeriode + penerimaanTunaiTotal - pengeluaranKasPabrik - bonusSudahDibayar;
+
+  const transferSeharusnyaPeriode = penerimaanTransferTotal;
   const keuntunganBersih =
     pendapatanPenjualan - hppPlastik - totalPengeluaranOperasional - totalBonusTerbentuk;
 
@@ -179,6 +213,11 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
       bonusSudahDibayar,
       bonusKewajibanBelumDibayar,
       penyerahanKeOwner,
+      uangStartAwalPeriode,
+      cashSeharusnyaPeriode,
+      cashTelahDiterimaPeriode,
+      transferSeharusnyaPeriode,
+      transferTelahDiterimaPeriode,
       keuntunganBersih,
     },
   };
