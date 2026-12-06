@@ -3,6 +3,7 @@ import { pool } from '../db';
 export async function getStaffDashboardData(today: string, customerQuery: string) {
   const safeToday = String(today || '').trim() || new Date().toISOString().slice(0, 10);
   const cleanSearch = String(customerQuery || '').trim();
+  console.error('[42P18_ENTRY_STAFF]', { today, customerQuery, safeToday, cleanSearch });
   
   async function runQuery<T>(label: string, fn: () => Promise<T>): Promise<T> {
   try {

@@ -224,6 +224,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
 }
 
 export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
+  console.error('[42P18_ENTRY_OWNER]', { mode, refDate });
   const range = resolveDateRange(mode, refDate);
 
   const [
