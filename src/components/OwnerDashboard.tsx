@@ -11,6 +11,7 @@ import {
   simpanOpnameColdStorage,
   simpanOpnamePlastik,
   simpanSerahKasOwner,
+  simpanUangStartAwalMingguan,
   tambahPengambilanLangsung,
   tambahPengantaran,
   tambahPengeluaran,
@@ -539,8 +540,36 @@ export default function OwnerDashboard({
             </button>
           </form>
         </section>
+        
+        <form action={simpanUangStartAwalMingguan} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">
+            <h3 className="font-bold text-base text-blue-950 border-b pb-2">Uang Start Awal Mingguan (Cash)</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div>
+                <label className="block font-medium mb-1">Tanggal Awal Minggu</label>
+                <input type="date" name="week_start_date" defaultValue={today} required className="w-full border rounded p-2" />
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Nominal Start Awal Cash (Rp)</label>
+                <input
+                  type="number"
+                  name="start_cash_amount"
+                  min="0"
+                  defaultValue={data.weeklyStartCash ?? 0}
+                  required
+                  className="w-full border rounded p-2"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-medium mb-1">Catatan</label>
+              <input type="text" name="notes" placeholder="Contoh: Modal kas awal minggu di laci pabrik" className="w-full border rounded p-2" />
+            </div>
+            <button type="submit" className="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg">
+              Simpan Uang Start Awal Mingguan
+            </button>
+          </form>
 
-                <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
+        <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
           <div className="border-b pb-2">
             <h2 className="text-base font-bold text-slate-900">Manajemen Karyawan Driver (Dropdown Pengantaran)</h2>
             <p className="text-slate-500">Tambah driver baru, ubah nama driver, atau hapus driver yang sudah keluar. Riwayat pengantaran lama tetap aman tersimpan.</p>

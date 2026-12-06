@@ -1339,3 +1339,44 @@ export async function editPengeluaranHariIni(formData: FormData) {
     redirectWith('error', msg);
   }
 }
+
+export async function simpanUangStartAwalMingguan(formData: FormData) {
+  const session = await getSession();
+  if (!session || session.role !== 'owner') {
+    redirectWith('error', 'Hanya Owner yang dapat mengatur Uang Start Awal Mingguan.');
+  }
+
+  const weekStartDate = String(formData.get('week_start_date') || getTodayWita()).trim();
+  const startCashAmount = Math.max(0, Number(formData.get('start_cash_amount') || 0));
+  const notes = String(formData.get('notes') || 'Uang start awal mingguan (cash)').trim();
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStartDate)) {
+    redirectWith('error', 'Tanggal awal minggu tidak valid.');
+  }
+
+  const actorId = await resolveActorId(session.id);
+
+  await pool.query(
+    `INSERT INTO weekly_cash_starts (week_start_date, start_cash_amount, notes, updated_by, updated_at)
+     VALUES ($1::date, $2, $3, $4::uuid, now())
+     ON CONFLICT (week_start_date)
+     DO UPDATE SET
+       start_cash_amount = EXCLUDED.start_cash_amount,
+       notes = EXCLUDED.notes,
+       updated_by = EXCLUDED.updated_by,
+       updated_at = now()`,
+    [weekStartDate, startCashAmount, notes, actorId]
+  );
+
+  await writeAuditLog({
+    tableName: 'weekly_cash_starts',
+    recordId: weekStartDate,
+    actionType: 'UPDATE',
+    oldValues: null,
+    newValues: { week_start_date: weekStartDate, start_cash_amount: startCashAmount, notes },
+    session,
+    reason: notes,
+  });
+
+  redirectWith('success', 'Uang start awal mingguan berhasil disimpan.');
+}

@@ -16,6 +16,9 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     todayExpRes,
     todayPayRes,
     lastOpnameRes,
+    startCashRes,
+    runningBalanceRes,
+    prevWeekEvalRes,
     todayCashRes,
   ] = await Promise.all([
     pool.query(`
@@ -115,6 +118,188 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        ORDER BY rp.created_at DESC`,
       [today]
     ),
+    // 1. Uang Start Awal Mingguan (cash) aktif untuk tanggal operasional $1
+    pool.query(
+      `SELECT week_start_date::text AS week_start_date,
+              start_cash_amount::numeric AS start_cash_amount,
+              notes
+       FROM weekly_cash_starts
+       WHERE week_start_date <= $1::date
+       ORDER BY week_start_date DESC
+       LIMIT 1`,
+      [today]
+    ),
+
+    // 2. Saldo berjalan saat ini (otomatis berkurang / menjadi 0 saat Serah Terima ke Owner)
+    pool.query(
+      `WITH start_cash AS (
+         SELECT COALESCE((
+           SELECT start_cash_amount::numeric
+           FROM weekly_cash_starts
+           WHERE week_start_date <= $1::date
+           ORDER BY week_start_date DESC
+           LIMIT 1
+         ), 0) AS weekly_start_cash
+       ),
+       cash_in AS (
+         SELECT
+           COALESCE((
+             SELECT SUM(total_amount)::numeric
+             FROM distributions
+             WHERE is_voided = FALSE AND payment_method::text = 'cash'
+           ), 0)
+           +
+           COALESCE((
+             SELECT SUM(rp.amount)::numeric
+             FROM receivable_payments rp
+             JOIN receivables r ON r.id = rp.receivable_id
+             WHERE rp.method::text = 'cash' AND r.status::text <> 'voided'
+           ), 0) AS total_cash_in
+       ),
+       cash_out AS (
+         SELECT COALESCE(SUM(amount)::numeric, 0) AS total_cash_out
+         FROM expenses
+         WHERE is_voided = FALSE AND source = 'factory_cash'
+       ),
+       cash_handed AS (
+         SELECT
+           COALESCE(SUM(cash_handed_over)::numeric, 0) AS total_cash_handed_over,
+           COALESCE(SUM(transfer_handed_over)::numeric, 0) AS total_transfer_handed_over
+         FROM cash_handovers
+       ),
+       transfer_in AS (
+         SELECT
+           COALESCE((
+             SELECT SUM(total_amount)::numeric
+             FROM distributions
+             WHERE is_voided = FALSE AND payment_method::text = 'transfer'
+           ), 0)
+           +
+           COALESCE((
+             SELECT SUM(rp.amount)::numeric
+             FROM receivable_payments rp
+             JOIN receivables r ON r.id = rp.receivable_id
+             WHERE rp.method::text = 'transfer' AND r.status::text <> 'voided'
+           ), 0) AS total_transfer_in
+       )
+       SELECT
+         sc.weekly_start_cash,
+         GREATEST(sc.weekly_start_cash + ci.total_cash_in - co.total_cash_out - ch.total_cash_handed_over, 0)::numeric AS cash_in_drawer_now,
+         GREATEST(ti.total_transfer_in - ch.total_transfer_handed_over, 0)::numeric AS transfer_in_account_now,
+         ci.total_cash_in,
+         co.total_cash_out,
+         ch.total_cash_handed_over,
+         ti.total_transfer_in,
+         ch.total_transfer_handed_over
+       FROM start_cash sc, cash_in ci, cash_out co, cash_handed ch, transfer_in ti`,
+      [today]
+    ),
+
+    // 3. Evaluasi selisih periode minggu sebelumnya (2026-11-30 s.d. 2026-12-06),
+    //    hanya aktif jika tanggal operasional hari ini ($1) sudah melewati akhir minggu (2026-12-06)
+    pool.query(
+      `WITH target_week AS (
+         SELECT
+           '2026-11-30'::date AS week_start,
+           '2026-12-06'::date AS week_end,
+           ($1::date > '2026-12-06'::date) AS is_visible
+       ),
+       week_start_cash AS (
+         SELECT COALESCE((
+           SELECT start_cash_amount::numeric
+           FROM weekly_cash_starts
+           WHERE week_start_date <= (SELECT week_end FROM target_week)
+           ORDER BY week_start_date DESC
+           LIMIT 1
+         ), 0) AS start_cash_amount
+       ),
+       week_cash_in AS (
+         SELECT
+           COALESCE((
+             SELECT SUM(d.total_amount)::numeric
+             FROM distributions d, target_week tw
+             WHERE d.is_voided = FALSE
+               AND d.payment_method::text = 'cash'
+               AND d.event_date BETWEEN tw.week_start AND tw.week_end
+           ), 0)
+           +
+           COALESCE((
+             SELECT SUM(rp.amount)::numeric
+             FROM receivable_payments rp
+             JOIN receivables r ON r.id = rp.receivable_id
+             CROSS JOIN target_week tw
+             WHERE rp.method::text = 'cash'
+               AND r.status::text <> 'voided'
+               AND rp.payment_date BETWEEN tw.week_start AND tw.week_end
+           ), 0) AS cash_in_period
+       ),
+       week_cash_out AS (
+         SELECT COALESCE(SUM(e.amount)::numeric, 0) AS cash_out_period
+         FROM expenses e, target_week tw
+         WHERE e.is_voided = FALSE
+           AND e.source = 'factory_cash'
+           AND e.expense_date BETWEEN tw.week_start AND tw.week_end
+       ),
+       week_transfer_in AS (
+         SELECT
+           COALESCE((
+             SELECT SUM(d.total_amount)::numeric
+             FROM distributions d, target_week tw
+             WHERE d.is_voided = FALSE
+               AND d.payment_method::text = 'transfer'
+               AND d.event_date BETWEEN tw.week_start AND tw.week_end
+           ), 0)
+           +
+           COALESCE((
+             SELECT SUM(rp.amount)::numeric
+             FROM receivable_payments rp
+             JOIN receivables r ON r.id = rp.receivable_id
+             CROSS JOIN target_week tw
+             WHERE rp.method::text = 'transfer'
+               AND r.status::text <> 'voided'
+               AND rp.payment_date BETWEEN tw.week_start AND tw.week_end
+           ), 0) AS transfer_in_period
+       ),
+       week_actual_handover AS (
+         SELECT
+           COALESCE(SUM(ch.cash_handed_over)::numeric, 0) AS actual_cash_received,
+           COALESCE(SUM(ch.transfer_handed_over)::numeric, 0) AS actual_transfer_received
+         FROM cash_handovers ch, target_week tw
+         WHERE ch.handover_date BETWEEN tw.week_start AND tw.week_end
+       )
+       SELECT
+         tw.is_visible,
+         tw.week_start::text AS week_start,
+         tw.week_end::text AS week_end,
+         wsc.start_cash_amount AS weekly_start_cash,
+         (wsc.start_cash_amount + wci.cash_in_period - wco.cash_out_period)::numeric AS expected_cash,
+         wah.actual_cash_received,
+         (wah.actual_cash_received - (wsc.start_cash_amount + wci.cash_in_period - wco.cash_out_period))::numeric AS cash_diff,
+         CASE
+           WHEN (wsc.start_cash_amount + wci.cash_in_period - wco.cash_out_period) > 0
+           THEN ROUND(
+             ((wah.actual_cash_received - (wsc.start_cash_amount + wci.cash_in_period - wco.cash_out_period))
+              / (wsc.start_cash_amount + wci.cash_in_period - wco.cash_out_period)) * 100,
+             2
+           )
+           ELSE 0
+         END::numeric AS cash_diff_pct,
+         wti.transfer_in_period::numeric AS expected_transfer,
+         wah.actual_transfer_received,
+         (wah.actual_transfer_received - wti.transfer_in_period)::numeric AS transfer_diff,
+         CASE
+           WHEN wti.transfer_in_period > 0
+           THEN ROUND(((wah.actual_transfer_received - wti.transfer_in_period) / wti.transfer_in_period) * 100, 2)
+           ELSE 0
+         END::numeric AS transfer_diff_pct
+       FROM target_week tw
+       CROSS JOIN week_start_cash wsc
+       CROSS JOIN week_cash_in wci
+       CROSS JOIN week_cash_out wco
+       CROSS JOIN week_transfer_in wti
+       CROSS JOIN week_actual_handover wah`,
+      [today]
+    ),
     pool.query(`SELECT MAX(opname_date)::text AS last_opname_date FROM ice_opnames`),
     pool.query(
       `WITH dist_today AS (
@@ -179,6 +364,28 @@ export async function getStaffDashboardData(today: string, customerQuery: string
       cash_out_total: Number(rawCash.cash_out_total || 0),
       cash_to_hold_or_handover: Number(rawCash.cash_to_hold_or_handover || 0),
       transfer_in_total: Number(rawCash.transfer_in_total || 0),
+    },
+    weeklyStartCash: Number(startCashRes.rows[0]?.start_cash_amount || 0),
+    runningBalances: {
+      weeklyStartCash: Number(runningBalanceRes.rows[0]?.weekly_start_cash || 0),
+      cashInDrawerNow: Number(runningBalanceRes.rows[0]?.cash_in_drawer_now || 0),
+      transferInAccountNow: Number(runningBalanceRes.rows[0]?.transfer_in_account_now || 0),
+      totalCashHandedOver: Number(runningBalanceRes.rows[0]?.total_cash_handed_over || 0),
+      totalTransferHandedOver: Number(runningBalanceRes.rows[0]?.total_transfer_handed_over || 0),
+    },
+    lastWeekComparison: {
+      isVisible: Boolean(prevWeekEvalRes.rows[0]?.is_visible),
+      weekStart: prevWeekEvalRes.rows[0]?.week_start || '2026-11-30',
+      weekEnd: prevWeekEvalRes.rows[0]?.week_end || '2026-12-06',
+      weeklyStartCash: Number(prevWeekEvalRes.rows[0]?.weekly_start_cash || 0),
+      expectedCash: Number(prevWeekEvalRes.rows[0]?.expected_cash || 0),
+      actualCashReceived: Number(prevWeekEvalRes.rows[0]?.actual_cash_received || 0),
+      cashDiff: Number(prevWeekEvalRes.rows[0]?.cash_diff || 0),
+      cashDiffPct: Number(prevWeekEvalRes.rows[0]?.cash_diff_pct || 0),
+      expectedTransfer: Number(prevWeekEvalRes.rows[0]?.expected_transfer || 0),
+      actualTransferReceived: Number(prevWeekEvalRes.rows[0]?.actual_transfer_received || 0),
+      transferDiff: Number(prevWeekEvalRes.rows[0]?.transfer_diff || 0),
+      transferDiffPct: Number(prevWeekEvalRes.rows[0]?.transfer_diff_pct || 0),
     },
   };
 }

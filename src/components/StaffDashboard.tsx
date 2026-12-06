@@ -123,6 +123,28 @@ interface StaffData {
     cash_to_hold_or_handover: number;
     transfer_in_total: number;
   };
+  weeklyStartCash: number;
+  runningBalances: {
+    weeklyStartCash: number;
+    cashInDrawerNow: number;
+    transferInAccountNow: number;
+    totalCashHandedOver: number;
+    totalTransferHandedOver: number;
+  };
+  lastWeekComparison: {
+    isVisible: boolean;
+    weekStart: string;
+    weekEnd: string;
+    weeklyStartCash: number;
+    expectedCash: number;
+    actualCashReceived: number;
+    cashDiff: number;
+    cashDiffPct: number;
+    expectedTransfer: number;
+    actualTransferReceived: number;
+    transferDiff: number;
+    transferDiffPct: number;
+  };
 }
 
 const MANDATORY_CATS = new Set(['perawatan_kendaraan', 'material_operasional']);
@@ -285,6 +307,25 @@ export default function StaffDashboard({
               <span className="block text-[11px] text-slate-600 mt-1">
                 Tidak menambah uang fisik di laci kas
               </span>
+            <div className="p-4 rounded-xl bg-teal-50/80 border border-teal-300">
+              <span className="block text-[11px] font-semibold text-teal-950 uppercase">Cash di Laci / Pabrik</span>
+              <span className="block text-lg font-bold text-teal-900 mt-1">
+                {formatRp(data.runningBalances?.cashInDrawerNow ?? 0)}
+              </span>
+              <span className="block text-[11px] text-slate-600 mt-1">
+                Start Awal Mingguan: {formatRp(data.runningBalances?.weeklyStartCash ?? data.weeklyStartCash ?? 0)} · Reset ke Rp 0 saat serah terima ke Owner
+              </span>
+            </div>
+
+            <div className="p-4 rounded-xl bg-indigo-50/80 border border-indigo-300">
+              <span className="block text-[11px] font-semibold text-indigo-950 uppercase">Saldo Harusnya di Rekening</span>
+              <span className="block text-lg font-bold text-indigo-900 mt-1">
+                {formatRp(data.runningBalances?.transferInAccountNow ?? 0)}
+              </span>
+              <span className="block text-[11px] text-slate-600 mt-1">
+                Reset ke Rp 0 saat serah terima transfer ke Owner
+              </span>
+            </div>
             </div>
           </div>
         </section>
@@ -353,6 +394,66 @@ export default function StaffDashboard({
             </div>
           </div>
         </section>
+
+        {data.lastWeekComparison?.isVisible && (
+            <div className="mt-4 p-4 rounded-xl bg-amber-50/70 border border-amber-300 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
+                <div>
+                  <h3 className="text-xs font-bold text-amber-950 uppercase">
+                    Evaluasi Selisih Serah Terima Mingguan ({data.lastWeekComparison.weekStart} s.d. {data.lastWeekComparison.weekEnd})
+                  </h3>
+                  <p className="text-[11px] text-slate-600">
+                    Kas Seharusnya = Start Awal Mingguan ({formatRp(data.lastWeekComparison.weeklyStartCash)}) + Cash Masuk − Pengeluaran Kas Pabrik
+                  </p>
+                </div>
+                <span className="text-[11px] font-semibold bg-white text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full">
+                  Periode Minggu Lalu
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div className="bg-white/90 p-3 rounded-lg border border-amber-200 space-y-1">
+                  <div className="font-bold text-slate-900 uppercase text-[11px]">Cash (Laci / Pabrik)</div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Kas Seharusnya:</span>
+                    <span className="font-semibold">{formatRp(data.lastWeekComparison.expectedCash)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Aktual Diterima Owner:</span>
+                    <span className="font-semibold">{formatRp(data.lastWeekComparison.actualCashReceived)}</span>
+                  </div>
+                  <div className="flex justify-between border-t pt-1 font-bold">
+                    <span>Selisih Cash:</span>
+                    <span className={data.lastWeekComparison.cashDiff < 0 ? 'text-rose-700' : 'text-emerald-700'}>
+                      {data.lastWeekComparison.cashDiff > 0 ? '+' : ''}
+                      {formatRp(data.lastWeekComparison.cashDiff)} ({data.lastWeekComparison.cashDiffPct > 0 ? '+' : ''}
+                      {data.lastWeekComparison.cashDiffPct}%)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-white/90 p-3 rounded-lg border border-amber-200 space-y-1">
+                  <div className="font-bold text-slate-900 uppercase text-[11px]">Transfer (Rekening)</div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Transfer Seharusnya:</span>
+                    <span className="font-semibold">{formatRp(data.lastWeekComparison.expectedTransfer)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Aktual Diterima Owner:</span>
+                    <span className="font-semibold">{formatRp(data.lastWeekComparison.actualTransferReceived)}</span>
+                  </div>
+                  <div className="flex justify-between border-t pt-1 font-bold">
+                    <span>Selisih Transfer:</span>
+                    <span className={data.lastWeekComparison.transferDiff < 0 ? 'text-rose-700' : 'text-emerald-700'}>
+                      {data.lastWeekComparison.transferDiff > 0 ? '+' : ''}
+                      {formatRp(data.lastWeekComparison.transferDiff)} ({data.lastWeekComparison.transferDiffPct > 0 ? '+' : ''}
+                      {data.lastWeekComparison.transferDiffPct}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
         <form action={tambahProduksiBatch} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3">
