@@ -200,9 +200,10 @@ export async function getStaffDashboardData(today: string, customerQuery: string
     pool.query(
       `WITH target_week AS (
          SELECT
+          ($1::text)::date AS ref_date,
            '2026-11-30'::date AS week_start,
            '2026-12-06'::date AS week_end,
-           ($1::date > '2026-12-06'::date) AS is_visible
+           (($1::text)::date > '2026-12-06'::date) AS is_visible
        ),
        week_start_cash AS (
          SELECT COALESCE((
