@@ -15,20 +15,15 @@ import { redirect } from 'next/navigation';
 
 const SIZES = ['5kg', '10kg', '20kg'] as const;
 const MANDATORY_RECEIPT_CATEGORIES = new Set(['perawatan_kendaraan', 'material_operasional']);
-function getTodayWita(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Makassar',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-
-  const year = parts.find((p) => p.type === 'year')?.value;
-  const month = parts.find((p) => p.type === 'month')?.value;
-  const day = parts.find((p) => p.type === 'day')?.value;
-
-  return `${year}-${month}-${day}`;
+function getTodayWita(now: Date = new Date()): string {
+  // WITA = UTC + 8 jam, dikurangi 3 jam 30 menit (reset pukul 03:30 WITA) = UTC + 4 jam 30 menit
+  const shifted = new Date(now.getTime() + 270 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
+
 function redirectWith(type: 'error' | 'success', message: string): never {
   revalidatePath('/');
   redirect(`/?${type}=${encodeURIComponent(message)}`);

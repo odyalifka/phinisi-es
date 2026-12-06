@@ -72,7 +72,9 @@ export default async function HomePage({
     );
   }
 
-  const dateRes = await pool.query(`SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Makassar')::date::text AS today`);
+  const dateRes = await pool.query(
+    `SELECT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Makassar') - INTERVAL '3 hours 30 minutes')::date::text AS today`
+  );
   const today: string = dateRes.rows[0]?.today || '2026-11-25';
 
   if (session.role === 'owner') {
