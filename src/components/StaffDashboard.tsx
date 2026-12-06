@@ -395,7 +395,7 @@ export default function StaffDashboard({
           </div>
         </section>
 
-        {data.lastWeekComparison?.isVisible && (
+        {data.lastWeekComparison && (
             <div className="mt-4 p-4 rounded-xl bg-amber-50/70 border border-amber-300 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
                 <div>
