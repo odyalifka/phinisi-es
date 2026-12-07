@@ -533,6 +533,12 @@ export async function tambahPengeluaran(formData: FormData) {
     try {
       receiptUrl = await uploadReceiptToSupabase(receiptFile, expense_date);
     } catch (err) {
+    const digest = typeof err === 'object' && err !== null && 'digest' in err
+      ? String((err as { digest?: unknown }).digest || '')
+      : '';
+    if (digest.startsWith('NEXT_REDIRECT')) {
+      throw err;
+    }
       redirectWith('error', err instanceof Error ? err.message : 'Gagal mengunggah bukti nota.');
     }
   }
@@ -1060,6 +1066,12 @@ export async function hapusDriver(formData: FormData) {
       reason: 'Edit input produksi hari ini',
     });
   } catch (err) {
+    const digest = typeof err === 'object' && err !== null && 'digest' in err
+      ? String((err as { digest?: unknown }).digest || '')
+      : '';
+    if (digest.startsWith('NEXT_REDIRECT')) {
+      throw err;
+    }
     redirectWith('error', err instanceof Error ? err.message : 'Gagal mengedit data produksi.');
   }
   revalidatePath('/');
@@ -1134,6 +1146,12 @@ export async function editDistribusiHariIni(formData: FormData) {
       reason: 'Edit input distribusi hari ini',
     });
   } catch (err) {
+    const digest = typeof err === 'object' && err !== null && 'digest' in err
+      ? String((err as { digest?: unknown }).digest || '')
+      : '';
+    if (digest.startsWith('NEXT_REDIRECT')) {
+      throw err;
+    }
     redirectWith('error', err instanceof Error ? err.message : 'Gagal mengedit data distribusi.');
   }
   revalidatePath('/');
