@@ -1352,12 +1352,19 @@ export async function editPengeluaranHariIni(formData: FormData) {
     await pool.query('COMMIT');
     void actorId;
     revalidatePath('/');
-    redirectWith('success', 'Pengeluaran operasional hari ini berhasil diperbarui.');
   } catch (err: unknown) {
+    const digest = typeof err === 'object' && err !== null && 'digest' in err
+      ? String((err as { digest?: unknown }).digest || '')
+      : '';
+    if (digest.startsWith('NEXT_REDIRECT')) {
+      throw err;
+    }
     await pool.query('ROLLBACK').catch(() => {});
     const msg = err instanceof Error ? err.message : 'Gagal mengedit pengeluaran.';
     redirectWith('error', msg);
   }
+
+  redirectWith('success', 'Pengeluaran operasional hari ini berhasil diperbarui.');
 }
 
 export async function simpanUangStartAwalMingguan(formData: FormData) {
