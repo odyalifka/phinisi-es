@@ -183,7 +183,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
                AND r.status::text <> 'voided'
                AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
            ), 0)
-           + 160000::numeric AS total_transfer_in
+           + 128000::numeric AS total_transfer_in
        )
        SELECT
          sc.weekly_start_cash,
