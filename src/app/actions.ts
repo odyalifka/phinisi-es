@@ -1161,7 +1161,7 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
     await pool.query('BEGIN');
 
     const payRes = await pool.query(
-      `SELECT id, receivable_id, payment_date, amount, method, notes
+      `SELECT id, receivable_id, payment_date::text AS payment_date, amount, method, notes
        FROM receivable_payments
        WHERE id = $1::uuid`,
       [id]
@@ -1170,8 +1170,17 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
     if (!payRow) {
       throw new Error('Data pembayaran piutang tidak ditemukan.');
     }
-    if (session.role !== 'owner' && String(payRow.payment_date) !== todayWita) {
-      throw new Error('Staff hanya dapat mengedit pembayaran piutang pada tanggal hari ini.');
+
+    const [y, m, d] = todayWita.split('-').map(Number);
+    const utcDate = new Date(Date.UTC(y, m - 1, d));
+    const dayOfWeek = utcDate.getUTCDay(); // 0 = Minggu, 1 = Senin, ...
+    const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const mondayUtc = new Date(utcDate.getTime() - diffToMonday * 86400000);
+    const weekStartWita = `${mondayUtc.getUTCFullYear()}-${String(mondayUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(mondayUtc.getUTCDate()).padStart(2, '0')}`;
+    const payDateStr = String(payRow.payment_date || '').slice(0, 10);
+
+    if (session.role !== 'owner' && (payDateStr < weekStartWita || payDateStr > todayWita)) {
+      throw new Error(`Staff hanya dapat mengedit pembayaran piutang pada minggu berjalan (${weekStartWita} s.d. ${todayWita}).`);
     }
 
     const recRes = await pool.query(
