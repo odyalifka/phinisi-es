@@ -1157,6 +1157,8 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
   const todayWita = getTodayWita();
   const actorId = await resolveActorId(session.id);
 
+  let newRemaining = 0;
+
   try {
     await pool.query('BEGIN');
 
@@ -1206,7 +1208,7 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
     }
 
     const deltaAmount = newAmount - oldAmount;
-    const newRemaining = Math.max(0, oldRemaining - deltaAmount);
+    newRemaining = Math.max(0, oldRemaining - deltaAmount);
     const newStatus =
       newRemaining <= 0
         ? 'paid'
@@ -1262,15 +1264,22 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
     await pool.query('COMMIT');
     void actorId;
     revalidatePath('/');
-    redirectWith(
-      'success',
-      `Pembayaran piutang diperbarui menjadi Rp ${newAmount.toLocaleString('id-ID')} (${method.toUpperCase()}). Sisa piutang kini Rp ${newRemaining.toLocaleString('id-ID')}.`
-    );
   } catch (err: unknown) {
+    const digest = typeof err === 'object' && err !== null && 'digest' in err
+      ? String((err as { digest?: unknown }).digest || '')
+      : '';
+    if (digest.startsWith('NEXT_REDIRECT')) {
+      throw err;
+    }
     await pool.query('ROLLBACK').catch(() => {});
     const msg = err instanceof Error ? err.message : 'Gagal mengedit pembayaran piutang.';
     redirectWith('error', msg);
   }
+
+  redirectWith(
+    'success',
+    `Pembayaran piutang diperbarui menjadi Rp ${newAmount.toLocaleString('id-ID')} (${method.toUpperCase()}). Sisa piutang kini Rp ${newRemaining.toLocaleString('id-ID')}.`
+  );
 }
 
 export async function editPengeluaranHariIni(formData: FormData) {
@@ -1288,6 +1297,8 @@ export async function editPengeluaranHariIni(formData: FormData) {
 
   const todayWita = getTodayWita();
   const actorId = await resolveActorId(session.id);
+
+  let newRemaining = 0;
 
   try {
     await pool.query('BEGIN');
