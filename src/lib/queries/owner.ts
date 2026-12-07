@@ -340,7 +340,9 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
           SELECT SUM(rp.amount)
           FROM receivable_payments rp
           JOIN receivables r ON r.id = rp.receivable_id
-          WHERE rp.method::text = 'transfer' AND r.status::text <> 'voided'
+          WHERE rp.method::text = 'transfer'
+          AND r.status::text <> 'voided'
+          AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
         ), 0)::numeric AS total_transfer_masuk,
         COALESCE((
           SELECT SUM(transfer_handed_over)

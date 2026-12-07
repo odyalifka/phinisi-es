@@ -179,7 +179,9 @@ export async function getStaffDashboardData(today: string, customerQuery: string
              SELECT SUM(rp.amount)::numeric
              FROM receivable_payments rp
              JOIN receivables r ON r.id = rp.receivable_id
-             WHERE rp.method::text = 'transfer' AND r.status::text <> 'voided'
+             WHERE rp.method::text = 'transfer'
+               AND r.status::text <> 'voided'
+               AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
            ), 0) AS total_transfer_in
        )
        SELECT
@@ -194,7 +196,7 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        FROM start_cash sc, cash_in ci, cash_out co, cash_handed ch, transfer_in ti`,
       [safeToday]
     ),
-pool.query(
+    pool.query(
       `WITH ref_input AS (
          SELECT
            CAST($1 AS date) AS ref_date,
@@ -281,6 +283,7 @@ pool.query(
              WHERE rp.method::text = 'transfer'
                AND r.status::text <> 'voided'
                AND rp.payment_date BETWEEN tw.week_start AND tw.week_end
+               AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
            ), 0) AS transfer_in_period
        ),
        week_actual_handover AS (
