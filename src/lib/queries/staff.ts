@@ -194,25 +194,27 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        FROM start_cash sc, cash_in ci, cash_out co, cash_handed ch, transfer_in ti`,
       [safeToday]
     ),
-    pool.query(
+pool.query(
       `WITH ref_input AS (
-         SELECT CAST($1 AS date) AS ref_date
+         SELECT
+           CAST($1 AS date) AS ref_date,
+           (date_trunc('week', CAST($1 AS date)::timestamp)::date - INTERVAL '1 day')::date AS prev_week_cutoff
        ),
        last_activity AS (
          SELECT COALESCE(
            (
              SELECT MAX(dt)
              FROM (
-               SELECT handover_date AS dt FROM cash_handovers, ref_input WHERE handover_date <= ref_input.ref_date
+               SELECT handover_date AS dt FROM cash_handovers, ref_input WHERE handover_date <= ref_input.prev_week_cutoff
                UNION ALL
-               SELECT event_date AS dt FROM distributions, ref_input WHERE is_voided = FALSE AND event_date <= ref_input.ref_date
+               SELECT event_date AS dt FROM distributions, ref_input WHERE is_voided = FALSE AND event_date <= ref_input.prev_week_cutoff
                UNION ALL
-               SELECT payment_date AS dt FROM receivable_payments, ref_input WHERE payment_date <= ref_input.ref_date
+               SELECT payment_date AS dt FROM receivable_payments, ref_input WHERE payment_date <= ref_input.prev_week_cutoff
                UNION ALL
-               SELECT expense_date AS dt FROM expenses, ref_input WHERE is_voided = FALSE AND source = 'factory_cash' AND expense_date <= ref_input.ref_date
+               SELECT expense_date AS dt FROM expenses, ref_input WHERE is_voided = FALSE AND source = 'factory_cash' AND expense_date <= ref_input.prev_week_cutoff
              ) all_dates
            ),
-           (SELECT ref_date FROM ref_input)
+           (SELECT prev_week_cutoff FROM ref_input)
          ) AS anchor_date
        ),
        target_week AS (
