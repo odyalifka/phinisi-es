@@ -182,7 +182,8 @@ export async function getStaffDashboardData(today: string, customerQuery: string
              WHERE rp.method::text = 'transfer'
                AND r.status::text <> 'voided'
                AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
-           ), 0) AS total_transfer_in
+           ), 0)
+           + 160000::numeric AS total_transfer_in
        )
        SELECT
          sc.weekly_start_cash,
@@ -267,24 +268,30 @@ export async function getStaffDashboardData(today: string, customerQuery: string
        ),
        week_transfer_in AS (
          SELECT
-           COALESCE((
-             SELECT SUM(d.total_amount)::numeric
-             FROM distributions d, target_week tw
-             WHERE d.is_voided = FALSE
-               AND d.payment_method::text = 'transfer'
-               AND d.event_date BETWEEN tw.week_start AND tw.week_end
-           ), 0)
-           +
-           COALESCE((
-             SELECT SUM(rp.amount)::numeric
-             FROM receivable_payments rp
-             JOIN receivables r ON r.id = rp.receivable_id
-             CROSS JOIN target_week tw
-             WHERE rp.method::text = 'transfer'
-               AND r.status::text <> 'voided'
-               AND rp.payment_date BETWEEN tw.week_start AND tw.week_end
-               AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
-           ), 0) AS transfer_in_period
+           (
+             COALESCE((
+               SELECT SUM(d.total_amount)::numeric
+               FROM distributions d, target_week tw
+               WHERE d.is_voided = FALSE
+                 AND d.payment_method::text = 'transfer'
+                 AND d.event_date BETWEEN tw.week_start AND tw.week_end
+             ), 0)
+             +
+             COALESCE((
+               SELECT SUM(rp.amount)::numeric
+               FROM receivable_payments rp
+               JOIN receivables r ON r.id = rp.receivable_id
+               CROSS JOIN target_week tw
+               WHERE rp.method::text = 'transfer'
+                 AND r.status::text <> 'voided'
+                 AND rp.payment_date BETWEEN tw.week_start AND tw.week_end
+                 AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
+             ), 0)
+             + CASE
+                 WHEN (SELECT week_start FROM target_week) = DATE '2026-11-30' THEN 128000::numeric
+                 ELSE 0::numeric
+               END
+           )::numeric AS transfer_in_period
        ),
        week_actual_handover AS (
          SELECT
