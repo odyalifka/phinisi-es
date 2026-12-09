@@ -284,6 +284,50 @@ export default function OwnerDashboard({
         <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3">
             <div>
+              <h2 className="text-base font-bold text-blue-950">Rekapan Stok Es Cold Storage (Owner)</h2>
+              <p className="text-slate-500">
+                Rekap otomatis pergerakan bungkus es di cold storage berdasarkan alur harian agar Owner mudah mencocokkan stok siap dengan transaksi keluar & opname.
+              </p>
+            </div>
+            <span className="text-xs font-medium text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
+              Periode Acuan: {refDate} | Opname Terakhir: {data.lastOpnameDate || 'Belum ada'}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-slate-100 text-slate-600 uppercase">
+                <tr>
+                  <th className="p-2.5">Ukuran</th>
+                  <th className="p-2.5">Awal</th>
+                  <th className="p-2.5">Layak Jual</th>
+                  <th className="p-2.5">Keluar</th>
+                  <th className="p-2.5 font-bold text-blue-900">Stok Siap</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {(data.dailyIceStock || []).map((row: { size: string; awal: number; layak_jual: number; keluar: number; stok_siap: number }) => (
+                  <tr key={row.size}>
+                    <td className="p-2.5 font-bold text-sm">{row.size}</td>
+                    <td className="p-2.5">{row.awal} bks</td>
+                    <td className="p-2.5 text-emerald-700 font-semibold">+{row.layak_jual} bks</td>
+                    <td className="p-2.5">{row.keluar} bks</td>
+                    <td className="p-2.5 font-bold text-blue-900 text-sm">{row.stok_siap} bks</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3 text-[11px] text-slate-600 space-y-1">
+            <p><span className="font-semibold text-slate-800">Layak Jual:</span> Produksi - Plastik Rusak</p>
+            <p><span className="font-semibold text-slate-800">Keluar:</span> Diantar (Noval & Om Agung) + Pengambilan Langsung di Pabrik</p>
+            <p><span className="font-semibold text-slate-800">Stok Siap:</span> Stok Seharusnya di Cold Storage (Awal + Layak Jual - Keluar)</p>
+          </div>
+        </section>
+        <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3">
+            <div>
               <h2 className="text-base font-bold text-blue-950">Stok Opname Cold Storage (Sisa Fisik Hari Opname)</h2>
               <p className="text-slate-500">
                 Catat sisa fisik bungkus es di cold storage pada hari Anda mengecek/opname. Bandingkan dengan sisa lembar plastik untuk melihat pergerakan bungkus sebelum dicocokkan dengan kas & piutang.

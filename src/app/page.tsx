@@ -15,6 +15,7 @@ export default async function HomePage({
   searchParams: Promise<{
     mode?: string;
     date?: string;
+    riwayat_stok?: string;
     cari_pelanggan?: string;
     error?: string;
     success?: string;
@@ -97,7 +98,8 @@ export default async function HomePage({
   }
 
   const customerQuery = params.cari_pelanggan || '';
-  const staffData = await getStaffDashboardData(today, customerQuery);
+  const historyDate = params.riwayat_stok && /^\d{4}-\d{2}-\d{2}$/.test(params.riwayat_stok) ? params.riwayat_stok : today;
+  const staffData = await getStaffDashboardData(today, customerQuery, historyDate);
 
   return (
     <StaffDashboard

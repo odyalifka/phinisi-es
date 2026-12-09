@@ -362,6 +362,7 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
       aman_diserahkan_ke_owner: 0,
     },
     iceStock: iceStockRes.rows,
+    dailyIceStock: await getOwnerIceStockByDate(refDate),
     plasticStock: plasticStockRes.rows,
     latestPlasticOpnames: plasticOpnameHistRes.rows,
     plasticPurchases: plasticPurchaseHistRes.rows,
@@ -385,4 +386,104 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
       0
     ),
   };
+}
+
+function getTodayWita(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Makassar',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+export interface DailyIceStockRow {
+  size: string;
+  awal: number;
+  layak_jual: number;
+  keluar: number;
+  stok_siap: number;
+}
+
+export async function getOwnerIceStockByDate(targetDate: string): Promise<DailyIceStockRow[]> {
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(targetDate) ? targetDate : getTodayWita();
+  const res = await pool.query(
+    `
+    WITH sizes AS (
+      SELECT unnest(enum_range(NULL::product_size)) AS size
+    ),
+    latest_opname_before AS (
+      SELECT DISTINCT ON (io.size)
+        io.size,
+        io.actual_qty::int AS opname_qty,
+        io.opname_date,
+        io.created_at AS cutoff_at
+      FROM ice_opnames io
+      WHERE io.opname_date <= CAST($1 AS date)
+      ORDER BY io.size, io.opname_date DESC, io.created_at DESC
+    ),
+    prev_prod AS (
+      SELECT
+        s.size,
+        COALESCE(SUM(p.good_qty), 0)::int AS qty
+      FROM sizes s
+      LEFT JOIN latest_opname_before lob ON lob.size = s.size
+      LEFT JOIN productions p
+        ON p.size = s.size
+       AND p.is_voided = FALSE
+       AND p.event_date < CAST($1 AS date)
+       AND p.created_at > COALESCE(lob.cutoff_at, '1970-01-01 00:00:00+00'::timestamptz)
+      GROUP BY s.size
+    ),
+    prev_dist AS (
+      SELECT
+        s.size,
+        COALESCE(SUM(d.qty), 0)::int AS qty
+      FROM sizes s
+      LEFT JOIN latest_opname_before lob ON lob.size = s.size
+      LEFT JOIN distributions d
+        ON d.size = s.size
+       AND d.is_voided = FALSE
+       AND d.event_date < CAST($1 AS date)
+       AND d.created_at > COALESCE(lob.cutoff_at, '1970-01-01 00:00:00+00'::timestamptz)
+      GROUP BY s.size
+    ),
+    day_prod AS (
+      SELECT
+        size,
+        COALESCE(SUM(good_qty), 0)::int AS layak_jual
+      FROM productions
+      WHERE is_voided = FALSE
+        AND event_date = CAST($1 AS date)
+      GROUP BY size
+    ),
+    day_dist AS (
+      SELECT
+        size,
+        COALESCE(SUM(qty), 0)::int AS keluar
+      FROM distributions
+      WHERE is_voided = FALSE
+        AND event_date = CAST($1 AS date)
+      GROUP BY size
+    )
+    SELECT
+      s.size::text AS size,
+      (COALESCE(lob.opname_qty, 0) + COALESCE(pp.qty, 0) - COALESCE(pd.qty, 0))::int AS awal,
+      COALESCE(dp.layak_jual, 0)::int AS layak_jual,
+      COALESCE(dd.keluar, 0)::int AS keluar,
+      (
+        COALESCE(lob.opname_qty, 0) + COALESCE(pp.qty, 0) - COALESCE(pd.qty, 0)
+        + COALESCE(dp.layak_jual, 0)
+        - COALESCE(dd.keluar, 0)
+      )::int AS stok_siap
+    FROM sizes s
+    LEFT JOIN latest_opname_before lob ON lob.size = s.size
+    LEFT JOIN prev_prod pp ON pp.size = s.size
+    LEFT JOIN prev_dist pd ON pd.size = s.size
+    LEFT JOIN day_prod dp ON dp.size = s.size
+    LEFT JOIN day_dist dd ON dd.size = s.size
+    ORDER BY s.size
+    `,
+    [safeDate]
+  );
+  return res.rows;
 }
