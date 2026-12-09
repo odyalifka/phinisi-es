@@ -112,6 +112,9 @@ interface StaffData {
     method: string;
   }>;
   lastOpnameDate: string | null;
+  historyDate?: string;
+  dailyIceStock?: Array<{ size: string; awal: number; layak_jual: number; keluar: number; stok_siap: number }>;
+  iceHistoryStock?: Array<{ size: string; awal: number; layak_jual: number; keluar: number; stok_siap: number }>;
   cashSummary: {
     cash_in_total: number;
     cash_sales: number;
@@ -332,12 +335,89 @@ export default function StaffDashboard({
 
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-            <div className="flex justify-between items-center mb-3">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-2">
               <h2 className="text-base font-bold text-blue-950">Stok Es Cold Storage (Operasional)</h2>
               <span className="text-xs text-slate-500">
                 Opname Terakhir: {data.lastOpnameDate || 'Belum ada'}
               </span>
             </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-100 text-slate-600 uppercase">
+                  <tr>
+                    <th className="p-2.5">Ukuran</th>
+                    <th className="p-2.5">Awal</th>
+                    <th className="p-2.5">Layak Jual</th>
+                    <th className="p-2.5">Keluar</th>
+                    <th className="p-2.5 font-bold text-blue-900">Stok Siap</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {(data.dailyIceStock || []).map((row: { size: string; awal: number; layak_jual: number; keluar: number; stok_siap: number }) => (
+                    <tr key={row.size}>
+                      <td className="p-2.5 font-bold">{row.size}</td>
+                      <td className="p-2.5">{row.awal}</td>
+                      <td className="p-2.5 text-emerald-700 font-medium">+{row.layak_jual}</td>
+                      <td className="p-2.5">{row.keluar}</td>
+                      <td className="p-2.5 font-bold text-blue-900 text-sm">{row.stok_siap} bks</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3 text-[11px] text-slate-600 space-y-1">
+              <p><span className="font-semibold text-slate-800">Layak Jual:</span> Produksi - Plastik Rusak</p>
+              <p><span className="font-semibold text-slate-800">Keluar:</span> Diantar (Noval & Om Agung) + Pengambilan Langsung di Pabrik</p>
+              <p><span className="font-semibold text-slate-800">Stok Siap:</span> Stok Seharusnya di Cold Storage (Awal + Layak Jual - Keluar)</p>
+            </div>
+            <div className="border-t pt-3 space-y-3">
+              <form method="GET" className="flex flex-wrap items-end gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Tanggal Riwayat</label>
+                  <input
+                    type="date"
+                    name="riwayat_stok"
+                    defaultValue={data.historyDate || today}
+                    className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg"
+                >
+                  Lihat Riwayat
+                </button>
+              </form>
+              <div className="overflow-x-auto">
+                <p className="text-[11px] font-semibold text-slate-700 mb-1.5">
+                  Riwayat Stok Cold Storage Tanggal: {data.historyDate || today}
+                </p>
+                <table className="w-full text-xs text-left border rounded-lg overflow-hidden">
+                  <thead className="bg-slate-100 text-slate-600 uppercase">
+                    <tr>
+                      <th className="p-2">Ukuran</th>
+                      <th className="p-2">Awal</th>
+                      <th className="p-2">Layak Jual</th>
+                      <th className="p-2">Keluar</th>
+                      <th className="p-2 font-bold text-blue-900">Stok Siap</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y bg-white">
+                    {(data.iceHistoryStock || []).map((row: { size: string; awal: number; layak_jual: number; keluar: number; stok_siap: number }) => (
+                      <tr key={row.size}>
+                        <td className="p-2 font-bold">{row.size}</td>
+                        <td className="p-2">{row.awal}</td>
+                        <td className="p-2 text-emerald-700">+{row.layak_jual}</td>
+                        <td className="p-2">{row.keluar}</td>
+                        <td className="p-2 font-bold text-blue-900">{row.stok_siap} bks</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="bg-slate-100 text-slate-600 uppercase">
