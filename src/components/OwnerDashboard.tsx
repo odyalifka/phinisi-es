@@ -991,34 +991,53 @@ export default function OwnerDashboard({
               (typeof selectedAuditDate !== 'undefined' && selectedAuditDate) ||
               dateList[0] ||
               today;
-            const isSystemTriggerActor = (actor: string) => {
-              const label = formatActor(actor);
-              return (label === 'Sistem / Trigger DB' || label === 'Sistem' || actor === 'Sistem / Trigger DB' || actor === '22222222-2222-2222-2222-222222222222' || /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actor || ''));
-            };
-            const toEpochSec = (ts?: string) => {
-              if (!ts) return Number.NaN;
-              const ms = Date.parse(ts.includes('T') ? ts : ts.replace(' ', 'T'));
-              return Number.isNaN(ms) ? Number.NaN : Math.floor(ms / 1000);
-            };
-            const summarySig = (item: AuditLogItem) => {
-              const raw = typeof item.new_values === 'string' ? item.new_values : JSON.stringify(item.new_values || {});
-              const sz = (raw.match(/\b(5kg|10kg|20kg)\b/i)?.[1] || '').toLowerCase();
-              const q = raw.match(/"?(?:good_qty|qty|amount)"?\s*[:=]\s*"?([0-9.]+)/i)?.[1] || '';
-              return `${sz}|${q}`;
-            };
-            const dayLogs = logs.filter((l) => (l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : '')) === activeLogDate);
-            const filteredLogs = dayLogs.filter((l, idx) => {
-              if (!isSystemTriggerActor(l.changed_by)) return true;
-              const sec = (l.waktu_wita || '').slice(0, 19);
-              const lSec = toEpochSec(l.waktu_wita);
-              const lSig = summarySig(l);
-              return !dayLogs.some((other, oIdx) => {
-                if (oIdx === idx || isSystemTriggerActor(other.changed_by)) return false;
+            const dayLogs = logs.filter((l: AuditLogItem) => (l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : '')) === activeLogDate);
+            const filteredLogs = dayLogs.filter((l: AuditLogItem, idx: number) => {
+              const actorStr = String(l.changed_by || '');
+              const actorLabel = String(formatActor(actorStr) || '');
+              const isSys =
+                actorLabel === 'Sistem / Trigger DB' ||
+                actorLabel === 'Sistem' ||
+                actorStr === 'Sistem / Trigger DB' ||
+                actorStr === '22222222-2222-2222-2222-222222222222' ||
+                /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actorStr);
+              if (!isSys) return true;
+
+              const rawVal = typeof l.new_values === 'string' ? l.new_values : JSON.stringify(l.new_values || {});
+              const sizeMatch = rawVal.match(/\b(5kg|10kg|20kg)\b/i);
+              const lSize = sizeMatch && sizeMatch[1] ? sizeMatch[1].toLowerCase() : '';
+              const qtyMatch = rawVal.match(/"?(?:good_qty|qty|amount)"?\s*[:=]\s*"?([0-9.]+)/i);
+              const lQty = qtyMatch && qtyMatch[1] ? qtyMatch[1] : '';
+              const lTs = String(l.waktu_wita || '');
+              const lSecPrefix = lTs.slice(0, 19);
+              const lParsed = Date.parse(lTs.includes('T') ? lTs : lTs.replace(' ', 'T'));
+              const lSec = Number.isNaN(lParsed) ? Number.NaN : Math.floor(lParsed / 1000);
+
+              return !dayLogs.some((other: AuditLogItem, oIdx: number) => {
+                if (oIdx === idx) return false;
+                const oActorStr = String(other.changed_by || '');
+                const oActorLabel = String(formatActor(oActorStr) || '');
+                const oIsSys =
+                  oActorLabel === 'Sistem / Trigger DB' ||
+                  oActorLabel === 'Sistem' ||
+                  oActorStr === 'Sistem / Trigger DB' ||
+                  oActorStr === '22222222-2222-2222-2222-222222222222' ||
+                  /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(oActorStr);
+                if (oIsSys) return false;
                 if (other.action_type !== l.action_type || other.table_name !== l.table_name) return false;
-                const oSig = summarySig(other);
-                if (lSig !== '|' && oSig !== '|' && lSig !== oSig) return false;
-                if (sec && (other.waktu_wita || '').slice(0, 19) === sec) return true;
-                const oSec = toEpochSec(other.waktu_wita);
+
+                const oRawVal = typeof other.new_values === 'string' ? other.new_values : JSON.stringify(other.new_values || {});
+                const oSizeMatch = oRawVal.match(/\b(5kg|10kg|20kg)\b/i);
+                const oSize = oSizeMatch && oSizeMatch[1] ? oSizeMatch[1].toLowerCase() : '';
+                const oQtyMatch = oRawVal.match(/"?(?:good_qty|qty|amount)"?\s*[:=]\s*"?([0-9.]+)/i);
+                const oQty = oQtyMatch && oQtyMatch[1] ? oQtyMatch[1] : '';
+                if (lSize && oSize && lSize !== oSize) return false;
+                if (lQty && oQty && lQty !== oQty) return false;
+
+                const oTs = String(other.waktu_wita || '');
+                if (lSecPrefix && oTs.slice(0, 19) === lSecPrefix) return true;
+                const oParsed = Date.parse(oTs.includes('T') ? oTs : oTs.replace(' ', 'T'));
+                const oSec = Number.isNaN(oParsed) ? Number.NaN : Math.floor(oParsed / 1000);
                 return !Number.isNaN(lSec) && !Number.isNaN(oSec) && Math.abs(lSec - oSec) <= 2;
               });
             });
@@ -1097,7 +1116,7 @@ export default function OwnerDashboard({
                           </td>
                         </tr>
                       ) : (
-                        filteredLogs.map((log) => (
+                        filteredLogs.map((log: AuditLogItem) => (
                           <tr key={log.id} className="align-top hover:bg-slate-50/70">
                             <td className="p-2 whitespace-nowrap text-slate-700">{log.waktu_wita}</td>
                             <td className="p-2 font-medium text-slate-800">{formatActor(log.changed_by)}</td>
