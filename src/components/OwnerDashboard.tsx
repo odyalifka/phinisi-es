@@ -51,6 +51,7 @@ export default function OwnerDashboard({
   successMsg?: string;
 }) {
   const [expCategory, setExpCategory] = useState('bbm');
+  const [selectedAuditDate, setSelectedAuditDate] = useState<string>('');
   const isReceiptRequired = MANDATORY_CATS.has(expCategory);
 
   const m = data.periodReport.metrics;
@@ -962,47 +963,140 @@ export default function OwnerDashboard({
           </div>
         </section>
 
-        <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <h2 className="text-base font-bold text-slate-900 border-b pb-2">Audit Log Perubahan & Pembatalan Sistem</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-100 text-slate-600 uppercase">
-                <tr>
-                  <th className="p-2">Waktu (WITA)</th>
-                  <th className="p-2">Pengguna</th>
-                  <th className="p-2">Aksi & Tabel</th>
-                  <th className="p-2">Alasan</th>
-                  <th className="p-2">Nilai Lama</th>
-                  <th className="p-2">Nilai Baru</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {data.auditLogs.map((log: {
-                  id: string;
-                  waktu_wita: string;
-                  changed_by: string;
-                  action_type: string;
-                  table_name: string;
-                  reason: string;
-                  old_values: unknown;
-                  new_values: unknown;
-                }) => (
-                  <tr key={log.id}>
-                    <td className="p-2 whitespace-nowrap">{log.waktu_wita}</td>
-                    <td className="p-2 font-medium">{log.changed_by}</td>
-                    <td className="p-2 font-bold">{log.action_type} ({log.table_name})</td>
-                    <td className="p-2">{log.reason}</td>
-                    <td className="p-2 font-mono text-[11px] text-slate-500 max-w-xs truncate">
-                      {log.old_values ? JSON.stringify(log.old_values) : '-'}
-                    </td>
-                    <td className="p-2 font-mono text-[11px] text-slate-800 max-w-xs truncate">
-                      {log.new_values ? JSON.stringify(log.new_values) : '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <h2 className="text-base font-bold text-slate-900">Audit Log Perubahan & Pembatalan Sistem</h2>
+            <span className="text-xs text-slate-500">Klik tanggal untuk melihat log per hari</span>
           </div>
+
+          {(() => {
+            type AuditLogItem = {
+              id: string;
+              tanggal_wita?: string;
+              waktu_wita: string;
+              changed_by: string;
+              action_type: string;
+              table_name: string;
+              reason: string;
+              old_values: unknown;
+              new_values: unknown;
+            };
+            const logs = (data.auditLogs || []) as AuditLogItem[];
+            const dateList = Array.from(
+              new Set(
+                logs.map((l) => l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : today))
+              )
+            );
+            const activeLogDate =
+              (typeof selectedAuditDate !== 'undefined' && selectedAuditDate) ||
+              dateList[0] ||
+              today;
+            const filteredLogs = logs.filter(
+              (l) => (l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : '')) === activeLogDate
+            );
+
+            const formatActor = (actor: string) => {
+              if (!actor) return 'Sistem';
+              if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actor) || actor === '22222222-2222-2222-2222-222222222222') {
+                return 'Sistem / Trigger DB';
+              }
+              return actor;
+            };
+
+            const formatSummary = (val: unknown) => {
+              if (!val) return '-';
+              if (typeof val === 'string') return val;
+              try {
+                const obj = val as Record<string, unknown>;
+                const keys = ['size', 'qty', 'gross_qty', 'good_qty', 'damaged_plastic_qty', 'amount', 'payment_method', 'dist_type', 'driver_name', 'category', 'notes'];
+                const parts: string[] = [];
+                for (const k of keys) {
+                  if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') {
+                    parts.push(`${k}: ${String(obj[k])}`);
+                  }
+                }
+                return parts.length > 0 ? parts.join(' · ') : JSON.stringify(obj);
+              } catch {
+                return String(val);
+              }
+            };
+
+            return (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {dateList.length === 0 ? (
+                    <span className="text-xs text-slate-400">Belum ada log tercatat.</span>
+                  ) : (
+                    dateList.map((tgl) => {
+                      const isSelected = tgl === activeLogDate;
+                      return (
+                        <button
+                          key={tgl}
+                          type="button"
+                          onClick={() => {
+                            if (typeof setSelectedAuditDate === 'function') {
+                              setSelectedAuditDate(tgl);
+                            }
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold border transition ${
+                            isSelected
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {tgl}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="max-h-96 overflow-y-auto overflow-x-auto border border-slate-200 rounded-lg">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-100 text-slate-600 uppercase sticky top-0 z-10">
+                      <tr>
+                        <th className="p-2">Waktu (WITA)</th>
+                        <th className="p-2">Pengguna</th>
+                        <th className="p-2">Aksi & Tabel</th>
+                        <th className="p-2">Alasan</th>
+                        <th className="p-2">Ringkasan Data</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y bg-white">
+                      {filteredLogs.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="p-4 text-center text-slate-400">
+                            Tidak ada audit log pada tanggal {activeLogDate}.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredLogs.map((log) => (
+                          <tr key={log.id} className="align-top hover:bg-slate-50/70">
+                            <td className="p-2 whitespace-nowrap text-slate-700">{log.waktu_wita}</td>
+                            <td className="p-2 font-medium text-slate-800">{formatActor(log.changed_by)}</td>
+                            <td className="p-2 font-bold text-slate-900 whitespace-nowrap">
+                              {log.action_type} ({log.table_name})
+                            </td>
+                            <td className="p-2 text-slate-700">{log.reason || '-'}</td>
+                            <td className="p-2 text-[11px] text-slate-700 break-words">
+                              {log.old_values ? (
+                                <div className="text-slate-500">
+                                  <span className="font-semibold">Lama:</span> {formatSummary(log.old_values)}
+                                </div>
+                              ) : null}
+                              <div className="text-slate-900">
+                                <span className="font-semibold">Baru:</span> {formatSummary(log.new_values)}
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       </div>
     </main>
