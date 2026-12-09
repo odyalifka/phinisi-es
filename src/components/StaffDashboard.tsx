@@ -418,30 +418,6 @@ export default function StaffDashboard({
               </div>
             </div>
           </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-100 text-slate-600 uppercase">
-                  <tr>
-                    <th className="p-2.5">Ukuran</th>
-                    <th className="p-2.5">Awal</th>
-                    <th className="p-2.5">Layak Jual</th>
-                    <th className="p-2.5">Keluar</th>
-                    <th className="p-2.5 font-bold text-blue-900">Stok Siap</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {data.iceStock.map((row) => (
-                    <tr key={row.size}>
-                      <td className="p-2.5 font-bold">{row.size}</td>
-                      <td className="p-2.5">{row.stok_awal_atau_opname}</td>
-                      <td className="p-2.5 text-emerald-700 font-medium">+{row.produksi_layak_jual}</td>
-                      <td className="p-2.5">{Number(row.ambil_langsung) + Number(row.diantar_driver)}</td>
-                      <td className="p-2.5 font-bold text-blue-900 text-sm">{row.stok_teoretis_sekarang} bks</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
