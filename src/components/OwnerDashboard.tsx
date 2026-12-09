@@ -993,12 +993,11 @@ export default function OwnerDashboard({
               today;
             const dayLogs = logs.filter((l: AuditLogItem) => (l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : '')) === activeLogDate);
             const filteredLogs = dayLogs.filter((l: AuditLogItem, idx: number) => {
-              const actorStr = String(l.changed_by || '');
-              const actorLabel = String(formatActor(actorStr) || '');
+              const actorStr = String(l.changed_by || '').trim();
               const isSys =
-                actorLabel === 'Sistem / Trigger DB' ||
-                actorLabel === 'Sistem' ||
+                !actorStr ||
                 actorStr === 'Sistem / Trigger DB' ||
+                actorStr === 'Sistem' ||
                 actorStr === '22222222-2222-2222-2222-222222222222' ||
                 /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actorStr);
               if (!isSys) return true;
@@ -1015,12 +1014,11 @@ export default function OwnerDashboard({
 
               return !dayLogs.some((other: AuditLogItem, oIdx: number) => {
                 if (oIdx === idx) return false;
-                const oActorStr = String(other.changed_by || '');
-                const oActorLabel = String(formatActor(oActorStr) || '');
+                const oActorStr = String(other.changed_by || '').trim();
                 const oIsSys =
-                  oActorLabel === 'Sistem / Trigger DB' ||
-                  oActorLabel === 'Sistem' ||
+                  !oActorStr ||
                   oActorStr === 'Sistem / Trigger DB' ||
+                  oActorStr === 'Sistem' ||
                   oActorStr === '22222222-2222-2222-2222-222222222222' ||
                   /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(oActorStr);
                 if (oIsSys) return false;
