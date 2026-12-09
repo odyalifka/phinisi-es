@@ -225,6 +225,7 @@ export async function getOwnerReportPeriodData(start: string, end: string) {
 
 export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
   console.error('[42P18_ENTRY_OWNER]', { mode, refDate });
+  try {
   const range = resolveDateRange(mode, refDate);
 
   const [
@@ -352,8 +353,8 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     getOwnerReportPeriodData(range.start, range.end),
   ]);
 
-  return {
-    range,
+    const payload = {
+      range,
     cash: cashRes.rows[0] || {
       total_uang_tunai_masuk: 0,
       total_uang_tunai_keluar: 0,
@@ -381,11 +382,22 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
       total_transfer_diserahkan: 0,
     },
     allHandovers: allHandoversRes.rows,
-    totalHandoversAllTime: allHandoversRes.rows.reduce(
-      (sum, r) => sum + Number(r.amount_handed_over || 0),
-      0
-    ),
-  };
+      totalHandoversAllTime: allHandoversRes.rows.reduce(
+        (sum, r) => sum + Number(r.amount_handed_over || 0),
+        0
+      ),
+    };
+    return payload;
+  } catch (err) {
+    console.error('[42P18_CATCH_OWNER]', {
+      mode,
+      refDate,
+      code: (err as { code?: string })?.code,
+      message: (err as { message?: string })?.message,
+      detail: (err as { detail?: string })?.detail,
+    });
+    throw err;
+  }
 }
 
 function getTodayWita(): string {
