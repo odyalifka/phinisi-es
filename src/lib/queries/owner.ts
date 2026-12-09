@@ -326,8 +326,9 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
              to_char(changed_at AT TIME ZONE 'Asia/Makassar', 'YYYY-MM-DD HH24:MI:SS') AS waktu_wita,
              reason
       FROM audit_logs
+      WHERE (changed_at AT TIME ZONE 'Asia/Makassar')::date >= ((NOW() AT TIME ZONE 'Asia/Makassar')::date - INTERVAL '6 days')
       ORDER BY changed_at DESC
-      LIMIT 20
+      LIMIT 500
     `),
     pool.query(`
       SELECT
