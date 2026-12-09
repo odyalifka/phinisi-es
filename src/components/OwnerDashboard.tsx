@@ -966,7 +966,7 @@ export default function OwnerDashboard({
                 <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
             <h2 className="text-base font-bold text-slate-900">Audit Log Perubahan & Pembatalan Sistem</h2>
-            <span className="text-xs text-slate-500">Klik tanggal untuk melihat log per hari</span>
+            <span className="text-xs text-slate-500">Riwayat 7 hari terakhir · Klik tanggal untuk melihat log per hari</span>
           </div>
 
           {(() => {
