@@ -278,9 +278,43 @@ export async function GET(req: NextRequest) {
   if (report.expenses.length === 0) {
     drawRow('Tidak ada pengeluaran pada periode ini.', '-');
   } else {
+    const formatExpenseCategory = (cat: string) =>
+      String(cat || 'LAINNYA')
+        .replace(/_/g, ' ')
+        .toLowerCase()
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+    const formatExpenseSource = (src: string) => {
+      if (src === 'factory_cash') return 'Kas Pabrik';
+      if (src === 'owner_direct') return 'Bayar Langsung Owner';
+      if (src === 'transfer' || src === 'other_transfer') return 'Transfer Rekening';
+      return src || '-';
+    };
+    let totalExpensesPeriod = 0;
     for (const e of report.expenses) {
-      drawRow(`[${e.expense_date}] ${e.category.toUpperCase()} - ${e.description} (${e.source})`, rp(e.amount));
+      const amt = Number(e.amount || 0);
+      totalExpensesPeriod += amt;
+      const headerLeft = `${e.expense_date}  |  ${formatExpenseCategory(e.category)}`.slice(0, 52);
+      drawRow(headerLeft, rp(amt));
+      const detailText = `${e.description || "-"}  •  Sumber: ${formatExpenseSource(e.source)}`;
+      const maxSubChars = 76;
+      const subLines: string[] = [];
+      for (let i = 0; i < detailText.length; i += maxSubChars) {
+        subLines.push(detailText.slice(i, i + maxSubChars));
+      }
+      for (const line of subLines) {
+        ensureSpace(12);
+        page.drawText(line, {
+          x: 56,
+          y: y + 3,
+          size: 8,
+          font: fontRegular,
+          color: rgb(0.42, 0.45, 0.5),
+        });
+        y -= 11;
+      }
+      y -= 2;
     }
+    drawRow('Total Pengeluaran Periode', rp(totalExpensesPeriod), true);
   }
 
   drawHeading('7. REKAP BONUS DRIVER');
