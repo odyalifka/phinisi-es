@@ -991,10 +991,37 @@ export default function OwnerDashboard({
               (typeof selectedAuditDate !== 'undefined' && selectedAuditDate) ||
               dateList[0] ||
               today;
-            const filteredLogs = logs.filter(
-              (l) => (l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : '')) === activeLogDate
-            );
-
+            const isSystemTriggerActor = (actor: string) => {
+              const label = formatActor(actor);
+              return (label === 'Sistem / Trigger DB' || label === 'Sistem' || actor === 'Sistem / Trigger DB' || actor === '22222222-2222-2222-2222-222222222222' || /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actor || ''));
+            };
+            const toEpochSec = (ts?: string) => {
+              if (!ts) return Number.NaN;
+              const ms = Date.parse(ts.includes('T') ? ts : ts.replace(' ', 'T'));
+              return Number.isNaN(ms) ? Number.NaN : Math.floor(ms / 1000);
+            };
+            const summarySig = (item: AuditLogItem) => {
+              const raw = typeof item.new_values === 'string' ? item.new_values : JSON.stringify(item.new_values || {});
+              const sz = (raw.match(/\b(5kg|10kg|20kg)\b/i)?.[1] || '').toLowerCase();
+              const q = raw.match(/"?(?:good_qty|qty|amount)"?\s*[:=]\s*"?([0-9.]+)/i)?.[1] || '';
+              return `${sz}|${q}`;
+            };
+            const dayLogs = logs.filter((l) => (l.tanggal_wita || (l.waktu_wita ? l.waktu_wita.slice(0, 10) : '')) === activeLogDate);
+            const filteredLogs = dayLogs.filter((l, idx) => {
+              if (!isSystemTriggerActor(l.changed_by)) return true;
+              const sec = (l.waktu_wita || '').slice(0, 19);
+              const lSec = toEpochSec(l.waktu_wita);
+              const lSig = summarySig(l);
+              return !dayLogs.some((other, oIdx) => {
+                if (oIdx === idx || isSystemTriggerActor(other.changed_by)) return false;
+                if (other.action_type !== l.action_type || other.table_name !== l.table_name) return false;
+                const oSig = summarySig(other);
+                if (lSig !== '|' && oSig !== '|' && lSig !== oSig) return false;
+                if (sec && (other.waktu_wita || '').slice(0, 19) === sec) return true;
+                const oSec = toEpochSec(other.waktu_wita);
+                return !Number.isNaN(lSec) && !Number.isNaN(oSec) && Math.abs(lSec - oSec) <= 2;
+              });
+            });
             const formatActor = (actor: string) => {
               if (!actor) return 'Sistem';
               if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actor) || actor === '22222222-2222-2222-2222-222222222222') {
