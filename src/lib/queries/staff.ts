@@ -473,7 +473,7 @@ export async function getIceStockByDate(targetDate: string): Promise<DailyIceSto
         ON p.size = s.size
        AND p.is_voided = FALSE
        AND p.event_date < CAST($1 AS date)
-       AND p.created_at > COALESCE(lob.cutoff_at, '1970-01-01 00:00:00+00'::timestamptz)
+       AND (lob.opname_date IS NULL OR p.event_date > lob.opname_date)
       GROUP BY s.size
     ),
     prev_dist AS (
@@ -486,7 +486,7 @@ export async function getIceStockByDate(targetDate: string): Promise<DailyIceSto
         ON d.size = s.size
        AND d.is_voided = FALSE
        AND d.event_date < CAST($1 AS date)
-       AND d.created_at > COALESCE(lob.cutoff_at, '1970-01-01 00:00:00+00'::timestamptz)
+       AND (lob.opname_date IS NULL OR d.event_date > lob.opname_date)
       GROUP BY s.size
     ),
     day_prod AS (
