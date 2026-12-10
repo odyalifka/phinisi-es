@@ -630,7 +630,7 @@ export async function simpanBonusProduksiOmAgung(formData: FormData) {
     newValues: {
       expense_date: expenseDate,
       category: 'bonus_produksi_om_agung',
-      description,
+      description: description,
       amount,
       source: 'factory_cash',
       kantong,
@@ -1326,8 +1326,8 @@ export async function editPengeluaranHariIni(formData: FormData) {
   const description = String(formData.get('description') || '').trim();
   const amount = Math.round(Number(formData.get('amount') || 0));
 
-  if (!id || !category || !description || amount <= 0) {
-    redirectWith('error', 'Kategori, keterangan, dan nominal pengeluaran (> 0) wajib diisi.');
+  if (!id || !category || amount <= 0) {
+    redirectWith('error', 'Kategori dan nominal pengeluaran (> 0) wajib diisi.');
   }
 
   const todayWita = getTodayWita();
@@ -1351,13 +1351,27 @@ export async function editPengeluaranHariIni(formData: FormData) {
     if (row.is_voided) {
       throw new Error('Pengeluaran yang sudah di-Void tidak dapat diedit.');
     }
-    if (session.role !== 'owner' && String(row.expense_date) !== todayWita) {
+    const formatWitaYmd = (val: unknown): string => {
+      if (!val) return '';
+      if (val instanceof Date && !Number.isNaN(val.getTime())) {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(val);
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const parsed = Date.parse(str);
+      if (!Number.isNaN(parsed)) {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(parsed));
+      }
+      return str.slice(0, 10);
+    };
+    const existingExpDate = formatWitaYmd(row.expense_date);
+    if (session.role !== 'owner' && existingExpDate && existingExpDate !== todayWita) {
       throw new Error('Staff hanya dapat mengedit pengeluaran pada tanggal hari ini.');
     }
 
     const rawExpDate = String(formData.get('expense_date') || '').trim();
-    const fallbackExpDate = String(row.expense_date || todayWita).slice(0, 10);
-    const nextExpDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExpDate) ? rawExpDate : fallbackExpDate;
+    const nextExpDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExpDate) ? rawExpDate : (existingExpDate || todayWita);
+    const finalDescription = description || String(row.description || '-');
     await pool.query(
       `UPDATE expenses
        SET category = $1,
@@ -1365,7 +1379,7 @@ export async function editPengeluaranHariIni(formData: FormData) {
            amount = $3,
            expense_date = $4::date
        WHERE id = $5::uuid`,
-      [category, description, amount, nextExpDate, id]
+      [category, finalDescription, amount, nextExpDate, id]
     );
 
     await writeAuditLog({
