@@ -48,7 +48,6 @@ export async function GET(req: NextRequest) {
       ['Dikurangi: Pengeluaran Operasional Kas Pabrik', -m.pengeluaranKasPabrik],
       ['Dikurangi: Biaya Dibayar Langsung Owner', -m.biayaDibayarOwner],
       ['Dikurangi: Pengeluaran Transfer Rekening Lain', -m.pengeluaranTransferLain],
-      ['Dikurangi: Total Kewajiban Bonus Driver Terbentuk', -m.totalBonusTerbentuk],
       ['KEUNTUNGAN BERSIH (NET PROFIT)', m.keuntunganBersih],
       [],
       ['B. LAPORAN ARUS KAS & PENYERAHAN KE OWNER', 'Nominal (Rp)'],
@@ -57,7 +56,6 @@ export async function GET(req: NextRequest) {
       ['TOTAL PENERIMAAN TUNAI PERIODE INI', m.penerimaanTunaiTotal],
       ['Penerimaan Transfer (Penjualan + Bayar Piutang)', m.penerimaanTransferTotal],
       ['Pengeluaran Operasional Kas Pabrik', m.pengeluaranKasPabrik],
-      ['Bonus Driver Sudah Dibayarkan', m.bonusSudahDibayar],
       ['Penyerahan Uang ke Owner (Bukan Biaya Operasional)', m.penyerahanKeOwner],
       ['Cash di Kas Pabrik Seharusnya (Periode)', Number(m.cashSeharusnyaPeriode || 0)],
       ['Cash Telah Diterima Owner (Periode)', Number(m.cashTelahDiterimaPeriode || 0)],
@@ -133,7 +131,7 @@ export async function GET(req: NextRequest) {
     XLSX.utils.book_append_sheet(wb, expSheet, 'Rekap Pengeluaran');
 
     const bonusSheet = XLSX.utils.json_to_sheet(
-      report.bonuses.map((r) => ({
+      (report.bonuses || []).map((r) => ({
         Driver: r.driver_name,
         'Jumlah Antar': Number(r.trip_count),
         'Total Bonus (Rp)': Number(r.total_bonus),
@@ -231,14 +229,12 @@ export async function GET(req: NextRequest) {
   drawRow('Pengeluaran Operasional Kas Pabrik', `- ${rp(m.pengeluaranKasPabrik)}`);
   drawRow('Biaya Dibayar Langsung Owner', `- ${rp(m.biayaDibayarOwner)}`);
   drawRow('Pengeluaran Transfer Rekening Lain', `- ${rp(m.pengeluaranTransferLain)}`);
-  drawRow('Total Kewajiban Bonus Driver Terbentuk', `- ${rp(m.totalBonusTerbentuk)}`);
   drawRow('KEUNTUNGAN BERSIH (NET PROFIT)', rp(m.keuntunganBersih), true);
 
   drawHeading('2. ARUS KAS & PENYERAHAN UANG KE OWNER');
   drawRow('Penerimaan Tunai (Penjualan Tunai + Bayar Piutang Tunai)', rp(m.penerimaanTunaiTotal));
   drawRow('Penerimaan Transfer (Penjualan + Bayar Piutang Transfer)', rp(m.penerimaanTransferTotal));
   drawRow('Pengeluaran Operasional Kas Pabrik', rp(m.pengeluaranKasPabrik));
-  drawRow('Bonus Driver Sudah Dibayarkan', rp(m.bonusSudahDibayar));
   drawRow('Penyerahan Uang ke Owner (Non-Biaya Operasional)', rp(m.penyerahanKeOwner), true);
   drawRow('Saldo Kas Pabrik Kumulatif Saat Ini', rp(cash.saldo_kas_pabrik_sekarang), true);
   drawRow('Aman Diserahkan ke Owner (Setelah Potong Kewajiban Bonus)', rp(cash.aman_diserahkan_ke_owner), true);
@@ -295,15 +291,11 @@ export async function GET(req: NextRequest) {
       totalExpensesPeriod += amt;
       const headerLeft = `${e.expense_date}  |  ${formatExpenseCategory(e.category)}`.slice(0, 52);
       drawRow(headerLeft, rp(amt));
-      const detailText = `${e.description || "-"}  •  Sumber: ${formatExpenseSource(e.source)}`;
+      const detailText = `${e.description || '-'}  -  Sumber: ${formatExpenseSource(e.source)}`;
       const maxSubChars = 76;
-      const subLines: string[] = [];
       for (let i = 0; i < detailText.length; i += maxSubChars) {
-        subLines.push(detailText.slice(i, i + maxSubChars));
-      }
-      for (const line of subLines) {
         ensureSpace(12);
-        page.drawText(line, {
+        page.drawText(detailText.slice(i, i + maxSubChars), {
           x: 56,
           y: y + 3,
           size: 8,
@@ -315,15 +307,6 @@ export async function GET(req: NextRequest) {
       y -= 2;
     }
     drawRow('Total Pengeluaran Periode', rp(totalExpensesPeriod), true);
-  }
-
-  drawHeading('7. REKAP BONUS DRIVER');
-  if (report.bonuses.length === 0) {
-    drawRow('Tidak ada pengantaran driver pada periode ini.', '-');
-  } else {
-    for (const b of report.bonuses) {
-      drawRow(`${b.driver_name} (${b.trip_count} antar) | Dibayar: ${rp(b.paid_bonus)}`, `Sisa: ${rp(b.unpaid_bonus)}`);
-    }
   }
 
   const pdfBytes = await pdfDoc.save();

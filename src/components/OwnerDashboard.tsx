@@ -234,7 +234,6 @@ export default function OwnerDashboard({
               <div className="flex justify-between text-rose-700"><span>(-) Pengeluaran Operasional Kas Pabrik</span><span>-{rp(m.pengeluaranKasPabrik)}</span></div>
               <div className="flex justify-between text-rose-700"><span>(-) Biaya Dibayar Langsung Owner</span><span>-{rp(m.biayaDibayarOwner)}</span></div>
               <div className="flex justify-between text-rose-700"><span>(-) Pengeluaran Transfer Rekening Lain</span><span>-{rp(m.pengeluaranTransferLain)}</span></div>
-              <div className="flex justify-between text-rose-700"><span>(-) Total Kewajiban Bonus Driver Terbentuk</span><span>-{rp(m.totalBonusTerbentuk)}</span></div>
               <div className="flex justify-between font-bold text-sm border-t border-blue-200 pt-1.5 text-blue-950">
                 <span>KEUNTUNGAN BERSIH</span>
                 <span>{rp(m.keuntunganBersih)}</span>
@@ -250,7 +249,6 @@ export default function OwnerDashboard({
               <div className="flex justify-between font-bold border-t pt-1"><span>Total Penerimaan Tunai Periode Ini</span><span>{rp(m.penerimaanTunaiTotal)}</span></div>
               <div className="flex justify-between"><span>Total Penerimaan Transfer (Jual + Bayar Piutang)</span><span>{rp(m.penerimaanTransferTotal)}</span></div>
               <div className="flex justify-between text-rose-700"><span>(-) Pengeluaran Operasional Kas Pabrik</span><span>-{rp(m.pengeluaranKasPabrik)}</span></div>
-              <div className="flex justify-between text-rose-700"><span>(-) Bonus Driver Sudah Dibayarkan</span><span>-{rp(m.bonusSudahDibayar)}</span></div>
               <div className="flex justify-between font-bold text-teal-900 border-t border-emerald-200 pt-1.5">
                 <span>Penyerahan Uang ke Owner (Non-Biaya Operasional)</span>
                 <span>{rp(m.penyerahanKeOwner)}</span>
