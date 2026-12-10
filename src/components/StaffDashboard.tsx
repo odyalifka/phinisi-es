@@ -1706,7 +1706,6 @@ export default function StaffDashboard({
                               type="text"
                               name="description"
                               defaultValue={e.description}
-                              required
                               className="w-full border bg-white rounded-lg p-2 text-xs"
                             />
                           </div>
