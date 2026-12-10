@@ -1043,9 +1043,12 @@ export async function hapusDriver(formData: FormData) {
     if (!row) throw new Error('Data produksi tidak ditemukan.');
     if (row.is_voided) throw new Error('Data produksi yang sudah dibatalkan (void) tidak dapat diedit.');
     if (session.role !== 'owner' && row.event_date !== todayWita) throw new Error('Staff hanya dapat mengedit input produksi pada tanggal hari ini.');
+    const rawProdDate = String(formData.get('event_date') || '').trim();
+    const fallbackProdDate = String(row.event_date || todayWita).slice(0, 10);
+    const nextProdDate = /^\d{4}-\d{2}-\d{2}$/.test(rawProdDate) ? rawProdDate : fallbackProdDate;
     await pool.query(
-      'UPDATE productions SET gross_qty = $1, damaged_product_qty = 0, good_qty = $2, damaged_plastic_qty = $3, notes = COALESCE($4, notes) WHERE id = $5::uuid',
-      [grossQty, grossQty, damagedPlasticQty, notes, id]
+      'UPDATE productions SET gross_qty = $1, damaged_product_qty = 0, good_qty = $2, damaged_plastic_qty = $3, notes = COALESCE($4, notes), event_date = $5::date WHERE id = $6::uuid',
+      [grossQty, grossQty, damagedPlasticQty, notes, nextProdDate, id]
     );
     await writeAuditLog({
       tableName: 'productions',
@@ -1107,10 +1110,16 @@ export async function editDistribusiHariIni(formData: FormData) {
         throw new Error('Piutang pada transaksi ini sudah pernah dicicil/dibayar; batalkan (void) atau hubungi Owner.');
       }
     }
+    const rawDistDate = String(formData.get('event_date') || '').trim();
+    const fallbackDistDate = String(row.event_date || todayWita).slice(0, 10);
+    const nextDistDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDistDate) ? rawDistDate : fallbackDistDate;
     await pool.query(
-      'UPDATE distributions SET qty = $1, total_amount = $2, total_driver_bonus = $3, payment_method = $4::payment_method, driver_name = $5 WHERE id = $6::uuid',
-      [qty, totalAmount, totalDriverBonus, paymentMethod, nextDriverName, id]
+      'UPDATE distributions SET qty = $1, total_amount = $2, total_driver_bonus = $3, payment_method = $4::payment_method, driver_name = $5, event_date = $6::date WHERE id = $7::uuid',
+      [qty, totalAmount, totalDriverBonus, paymentMethod, nextDriverName, nextDistDate, id]
     );
+    if (row.receivable_id) {
+      await pool.query('UPDATE receivables SET event_date = $1::date WHERE id = $2', [nextDistDate, row.receivable_id]);
+    }
     if (row.receivable_id) {
       const paidAlready = Number(row.total_billed || 0) - Number(row.remaining_balance || 0);
       if (paymentMethod === 'receivable') {
@@ -1346,13 +1355,17 @@ export async function editPengeluaranHariIni(formData: FormData) {
       throw new Error('Staff hanya dapat mengedit pengeluaran pada tanggal hari ini.');
     }
 
+    const rawExpDate = String(formData.get('expense_date') || '').trim();
+    const fallbackExpDate = String(row.expense_date || todayWita).slice(0, 10);
+    const nextExpDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExpDate) ? rawExpDate : fallbackExpDate;
     await pool.query(
       `UPDATE expenses
        SET category = $1,
            description = $2,
-           amount = $3
-       WHERE id = $4::uuid`,
-      [category, description, amount, id]
+           amount = $3,
+           expense_date = $4::date
+       WHERE id = $5::uuid`,
+      [category, description, amount, nextExpDate, id]
     );
 
     await writeAuditLog({
@@ -1366,7 +1379,7 @@ export async function editPengeluaranHariIni(formData: FormData) {
         amount: Number(row.amount),
       },
       newValues: {
-        expense_date: row.expense_date,
+        expense_date: nextExpDate,
         category,
         description,
         amount,

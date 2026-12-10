@@ -1487,8 +1487,18 @@ export default function StaffDashboard({
                       </div>
 
                       {isEditing && !p.is_voided && (
-                        <form action={editProduksiHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                        <form action={editProduksiHariIni} className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t">
                           <input type="hidden" name="id" value={p.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Tanggal</label>
+                            <input
+                              type="date"
+                              name="event_date"
+                              defaultValue={String(p.event_date || today).slice(0, 10)}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
                           <div>
                             <label className="block text-[11px] font-medium mb-1">Jumlah Bruto (bks)</label>
                             <input
@@ -1570,8 +1580,18 @@ export default function StaffDashboard({
                       </div>
 
                       {isEditing && !d.is_voided && (
-                        <form action={editDistribusiHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                        <form action={editDistribusiHariIni} className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t">
                           <input type="hidden" name="id" value={d.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Tanggal</label>
+                            <input
+                              type="date"
+                              name="event_date"
+                              defaultValue={String(d.event_date || today).slice(0, 10)}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
                           <div>
                             <label className="block text-[11px] font-medium mb-1">Jumlah (bks)</label>
                             <input
@@ -1650,8 +1670,18 @@ export default function StaffDashboard({
                       </div>
 
                       {isEditing && !e.is_voided && (
-                        <form action={editPengeluaranHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                        <form action={editPengeluaranHariIni} className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t">
                           <input type="hidden" name="id" value={e.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Tanggal</label>
+                            <input
+                              type="date"
+                              name="expense_date"
+                              defaultValue={String(e.expense_date || today).slice(0, 10)}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs"
+                            />
+                          </div>
                           <div>
                             <label className="block text-[11px] font-medium mb-1">Kategori</label>
                             <select
