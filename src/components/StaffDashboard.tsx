@@ -1012,7 +1012,7 @@ export default function StaffDashboard({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-medium mb-1">Keterangan</label>
-                <input type="text" name="description" placeholder="Contoh: Solar L300 / Lakban" className="w-full border rounded-lg p-2 text-sm" />
+                <input type="text" name="description" placeholder="Contoh: Solar L300 / Lakban" className="w-full border rounded-lg p-2 text-sm"  required={['perawatan_kendaraan', 'material_operasional', 'konsumsi', 'lainnya'].includes(expCategory)}/>
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Nominal (Rp)</label>

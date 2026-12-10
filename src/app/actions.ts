@@ -514,9 +514,29 @@ export async function tambahPengeluaran(formData: FormData) {
 
   const source = session.role === 'owner' ? requestedSource : 'factory_cash';
 
-  if (!description || amount <= 0) {
-    redirectWith('error', 'Keterangan dan nominal pengeluaran wajib diisi dengan benar.');
+  const MANDATORY_DESCRIPTION_CATEGORIES = new Set([
+    'perawatan_kendaraan',
+    'material_operasional',
+    'konsumsi',
+    'lainnya',
+  ]);
+  const isDescriptionMandatory = MANDATORY_DESCRIPTION_CATEGORIES.has(category);
+
+  if (amount <= 0) {
+    redirectWith('error', 'Nominal pengeluaran wajib diisi lebih dari Rp 0.');
   }
+  if (isDescriptionMandatory && !description) {
+    redirectWith('error', 'Keterangan wajib diisi untuk kategori Perawatan Kendaraan, Pembelian Material Pabrik, Konsumsi Harian, atau Lain-lain.');
+  }
+
+  const defaultCategoryDesc: Record<string, string> = {
+    bbm: 'BBM Operasional',
+    bonus_driver: 'Bonus Driver',
+    uang_makan_driver: 'Uang Makan Driver',
+    bonus_pengantaran_om_agung: 'Bonus Pengantaran Om Agung',
+    bonus_produksi_om_agung: 'Bonus Produksi Om Agung',
+  };
+  const finalDescription = description || defaultCategoryDesc[category] || category.replace(/_/g, ' ');
 
   const isReceiptMandatory = MANDATORY_RECEIPT_CATEGORIES.has(category);
   const hasFile = Boolean(receiptFile && receiptFile.size > 0);
@@ -549,7 +569,7 @@ export async function tambahPengeluaran(formData: FormData) {
     `INSERT INTO expenses (expense_date, category, description, amount, source, receipt_url, created_by)
      VALUES ($1, $2, $3, $4, $5::payment_source, $6, $7)
      RETURNING id`,
-    [expense_date, category, description, amount, source, receiptUrl, actorId]
+    [expense_date, category, finalDescription, amount, source, receiptUrl, actorId]
   );
 
   await writeAuditLog({
@@ -557,12 +577,12 @@ export async function tambahPengeluaran(formData: FormData) {
     recordId: ins.rows[0].id,
     actionType: 'INSERT',
     oldValues: null,
-    newValues: { expense_date, category, description, amount, source, receipt_url: receiptUrl },
+    newValues: { expense_date, category, description: finalDescription, amount, source, receipt_url: receiptUrl },
     session,
     reason: 'Pencatatan pengeluaran operasional',
   });
 
-  redirectWith('success', `Pengeluaran "${description}" berhasil disimpan.`);
+  redirectWith('success', `Pengeluaran "${finalDescription}" berhasil disimpan.`);
 }
 
 export async function voidPengeluaran(formData: FormData) {
