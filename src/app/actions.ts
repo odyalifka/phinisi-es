@@ -1391,7 +1391,7 @@ export async function editPengeluaranHariIni(formData: FormData) {
 
     const rawExpDate = String(formData.get('expense_date') || '').trim();
     const nextExpDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExpDate) ? rawExpDate : (existingExpDate || todayWita);
-    const finalDescription = description || String(row.description || '-');
+    const finalDescription = description;
     await pool.query(
       `UPDATE expenses
        SET category = $1,
