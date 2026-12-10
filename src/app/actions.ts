@@ -1236,13 +1236,21 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
 
     const updatedNotes = notes || String(payRow.notes || '');
 
+    const rawPaymentDate = String(formData.get('payment_date') || '').trim();
+    const fallbackDate = String(payRow.payment_date || todayWita).slice(0, 10);
+    const nextPaymentDate = /^\d{4}-\d{2}-\d{2}$/.test(rawPaymentDate) ? rawPaymentDate : fallbackDate;
+    if (session.role !== 'owner' && (nextPaymentDate < weekStartWita || nextPaymentDate > todayWita)) {
+      throw new Error(`Staff hanya dapat mengoreksi tanggal pembayaran piutang pada minggu berjalan (${weekStartWita} s.d. ${todayWita}).`);
+    }
+
     await pool.query(
       `UPDATE receivable_payments
        SET amount = $1,
            method = $2::payment_method,
-           notes = $3
-       WHERE id = $4::uuid`,
-      [newAmount, method, updatedNotes, id]
+           notes = $3,
+           payment_date = $4::date
+       WHERE id = $5::uuid`,
+      [newAmount, method, updatedNotes, nextPaymentDate, id]
     );
 
     await pool.query(
@@ -1268,7 +1276,7 @@ export async function editPembayaranPiutangHariIni(formData: FormData) {
       },
       newValues: {
         receivable_id: payRow.receivable_id,
-        payment_date: payRow.payment_date,
+        payment_date: nextPaymentDate,
         amount: newAmount,
         method,
         notes: updatedNotes,

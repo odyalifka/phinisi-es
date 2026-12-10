@@ -1399,8 +1399,18 @@ export default function StaffDashboard({
                       </div>
 
                       {isEditing && (
-                        <form action={editPembayaranPiutangHariIni} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t">
+                        <form action={editPembayaranPiutangHariIni} className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t">
                           <input type="hidden" name="id" value={pay.id} />
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1">Tanggal</label>
+                            <input
+                              type="date"
+                              name="payment_date"
+                              defaultValue={String(pay.payment_date || today).slice(0, 10)}
+                              required
+                              className="w-full border bg-white rounded-lg p-2 text-xs font-semibold"
+                            />
+                          </div>
                           <div>
                             <label className="block text-[11px] font-medium mb-1">Nominal (Rp)</label>
                             <CurrencyInput
