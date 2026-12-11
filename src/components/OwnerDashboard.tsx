@@ -322,13 +322,26 @@ export default function OwnerDashboard({
           </div>
         )}
 
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Saldo Kas Pabrik Sekarang</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{rp(cash.saldo_kas_pabrik_sekarang)}</p>
             <p className="text-xs text-slate-400 mt-1">Total Tunai Masuk: {rp(cash.total_uang_tunai_masuk)}</p>
           </div>
-
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p className="text-xs font-medium text-slate-500 uppercase">Keuntungan Bersih ({data.range.label})</p>
+            <p className={`text-2xl font-bold mt-1 ${m.keuntunganBersih >= 0 ? 'text-blue-900' : 'text-rose-600'}`}>
+              {rp(m.keuntunganBersih)}
+            </p>
+            <p className="text-xs text-slate-400 mt-1">Setoran ke owner tidak mengurangi laba</p>
+          </div>
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p className="text-xs font-medium text-slate-500 uppercase">Saldo Transfer di Staf</p>
+            <p className="text-2xl font-bold text-blue-900 mt-1">{rp(saldoTransferStaf)}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Total Transfer Masuk: {rp(totalTransferMasuk)} · Diserahkan: {rp(totalTransferDiserahkan)} (reset ke Rp 0 saat disetor)
+            </p>
+          </div>
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
             <p className="text-xs font-medium text-slate-500 uppercase">Rekapan Historis Serah Terima Owner</p>
             <div className="flex items-baseline justify-between gap-2">
@@ -345,25 +358,6 @@ export default function OwnerDashboard({
             </div>
             <p className="text-[11px] text-slate-400">
               Akumulasi seluruh serah terima ke owner termasuk catatan historis.
-            </p>
-          </div>
-
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <p className="text-xs font-medium text-slate-500 uppercase">Keuntungan Bersih ({data.range.label})</p>
-            <p className={`text-2xl font-bold mt-1 ${m.keuntunganBersih >= 0 ? 'text-blue-900' : 'text-rose-600'}`}>
-              {rp(m.keuntunganBersih)}
-            </p>
-            <p className="text-xs text-slate-400 mt-1">Setoran ke owner tidak mengurangi laba</p>
-          </div>
-        </section>
-
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <p className="text-xs font-medium text-slate-500 uppercase">Saldo Transfer di Staf</p>
-            <p className="text-2xl font-bold text-blue-900 mt-1">{rp(saldoTransferStaf)}</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Total Transfer Masuk: {rp(totalTransferMasuk)} · Diserahkan: {rp(totalTransferDiserahkan)} (reset ke Rp 0 saat disetor)
             </p>
           </div>
         </section>
