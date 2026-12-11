@@ -407,6 +407,43 @@ export default function OwnerDashboard({
             </div>
           </div>
 
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="border rounded-xl p-3.5 bg-blue-50/50 border-blue-200">
+              <p className="text-[11px] font-medium text-blue-900">Keuntungan Bersih</p>
+              <p className="text-base font-bold text-blue-950 mt-0.5">{rp(m.keuntunganBersih)}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">{data.range.label}</p>
+            </div>
+            <div className="border rounded-xl p-3.5 bg-slate-50 border-slate-200">
+              <p className="text-[11px] font-medium text-slate-600">Total Pendapatan Penjualan</p>
+              <p className="text-base font-bold text-slate-900 mt-0.5">{rp(m.pendapatanPenjualan)}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">Tunai + Transfer + Piutang</p>
+            </div>
+            <div className="border rounded-xl p-3.5 bg-rose-50/50 border-rose-200">
+              <p className="text-[11px] font-medium text-rose-900">Total Pengeluaran Operasional</p>
+              <p className="text-base font-bold text-rose-700 mt-0.5">{rp(m.totalPengeluaranOperasional)}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">Termasuk bonus & operasional</p>
+            </div>
+            <div className="border rounded-xl p-3.5 bg-emerald-50/50 border-emerald-200">
+              <p className="text-[11px] font-medium text-emerald-950">Cash Kas Pabrik (Periode)</p>
+              <p className="text-base font-bold text-emerald-700 mt-0.5">{rp(m.cashSeharusnyaPeriode ?? 0)}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">Transfer staff: {rp(m.transferSeharusnyaPeriode ?? saldoTransferStaf)}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ExpenseDonutChart
+              items={data.periodReport?.expenses || []}
+              totalLabelAmount={Number(m.totalPengeluaranOperasional || 0)}
+            />
+            <RevenueExpenseBarChart
+              pendapatan={Number(m.pendapatanPenjualan || 0)}
+              pengeluaran={Number(m.totalPengeluaranOperasional || 0)}
+              hppPlastik={Number(m.hppPlastik || 0)}
+              keuntunganBersih={Number(m.keuntunganBersih || 0)}
+              periodeLabel={data.range.label}
+            />
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
             <div className="border rounded-xl p-4 bg-blue-50/40 space-y-2">
               <h3 className="font-bold text-sm text-blue-950 border-b border-blue-200 pb-1.5">
