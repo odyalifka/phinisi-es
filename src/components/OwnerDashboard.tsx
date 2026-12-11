@@ -32,6 +32,192 @@ function rp(n: number | string) {
   return `Rp ${Math.round(Number(n || 0)).toLocaleString('id-ID')}`;
 }
 
+const EXPENSE_CATEGORY_LABELS: Record<string, string> = {
+  bbm: 'BBM',
+  perawatan_kendaraan: 'Perawatan Kendaraan',
+  material_operasional: 'Material Pabrik',
+  konsumsi: 'Konsumsi',
+  bonus_driver: 'Bonus Driver',
+  uang_makan_driver: 'Uang Makan Driver',
+  bonus_pengantaran_om_agung: 'Bonus Antar Om Agung',
+  bonus_produksi_om_agung: 'Bonus Prod. Om Agung',
+  lainnya: 'Lainnya',
+};
+
+const DONUT_COLORS = [
+  '#e11d48',
+  '#d97706',
+  '#2563eb',
+  '#0d9488',
+  '#7c3aed',
+  '#4f46e5',
+  '#64748b',
+];
+
+function ExpenseDonutChart({
+  items,
+  totalLabelAmount,
+}: {
+  items: { category: string; amount: number }[];
+  totalLabelAmount: number;
+}) {
+  const groupedMap = new Map<string, number>();
+  for (const row of items || []) {
+    const amt = Math.max(0, Number(row.amount || 0));
+    if (amt <= 0) continue;
+    const key = String(row.category || 'lainnya').toLowerCase();
+    groupedMap.set(key, (groupedMap.get(key) || 0) + amt);
+  }
+
+  const slices = Array.from(groupedMap.entries())
+    .map(([category, amount]) => ({
+      category,
+      label: EXPENSE_CATEGORY_LABELS[category] || category.replace(/_/g, ' '),
+      amount,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const sumSlices = slices.reduce((acc, item) => acc + item.amount, 0);
+  const denominator = sumSlices > 0 ? sumSlices : Math.max(totalLabelAmount, 0);
+
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  let accumulatedOffset = 0;
+
+  return (
+    <div className="border rounded-xl p-4 bg-white space-y-3">
+      <div className="flex items-center justify-between gap-2 border-b pb-2">
+        <div>
+          <h3 className="font-bold text-sm text-slate-900">Komposisi Pengeluaran Operasional</h3>
+          <p className="text-[11px] text-slate-500">Proporsi kategori pengeluaran pada periode aktif</p>
+        </div>
+        <span className="text-xs font-bold text-rose-700">{rp(denominator)}</span>
+      </div>
+
+      {slices.length === 0 ? (
+        <p className="text-xs text-slate-400 py-8 text-center">Belum ada pengeluaran tercatat pada periode ini.</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+          <div className="sm:col-span-5 flex justify-center">
+            <svg width="136" height="136" viewBox="0 0 136 136" className="-rotate-90" role="img" aria-label="Donut chart pengeluaran">
+              <circle
+                cx="68"
+                cy="68"
+                r={radius}
+                fill="transparent"
+                stroke="#f1f5f9"
+                strokeWidth="18"
+              />
+              {slices.map((slice, idx) => {
+                const pct = denominator > 0 ? slice.amount / denominator : 0;
+                const dashLen = pct * circumference;
+                const dashArray = `${dashLen} ${circumference}`;
+                const strokeDashoffset = -accumulatedOffset;
+                accumulatedOffset += dashLen;
+                const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+
+                return (
+                  <circle
+                    key={slice.category}
+                    cx="68"
+                    cy="68"
+                    r={radius}
+                    fill="transparent"
+                    stroke={color}
+                    strokeWidth="18"
+                    strokeDasharray={dashArray}
+                    strokeDashoffset={strokeDashoffset}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="sm:col-span-7 space-y-1.5">
+            {slices.map((slice, idx) => {
+              const pct = denominator > 0 ? ((slice.amount / denominator) * 100).toFixed(1) : '0.0';
+              const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+              return (
+                <div key={slice.category} className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="truncate text-slate-700 font-medium">{slice.label}</span>
+                    <span className="text-[11px] text-slate-400 shrink-0">({pct}%)</span>
+                  </div>
+                  <span className="font-semibold text-slate-900 shrink-0">{rp(slice.amount)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RevenueExpenseBarChart({
+  pendapatan,
+  pengeluaran,
+  hppPlastik,
+  keuntunganBersih,
+  periodeLabel,
+}: {
+  pendapatan: number;
+  pengeluaran: number;
+  hppPlastik: number;
+  keuntunganBersih: number;
+  periodeLabel: string;
+}) {
+  const bars = [
+    { label: 'Pendapatan', value: Number(pendapatan || 0), barClass: 'bg-blue-600', textClass: 'text-blue-700' },
+    { label: 'Pengeluaran Ops', value: Number(pengeluaran || 0), barClass: 'bg-rose-600', textClass: 'text-rose-700' },
+    { label: 'HPP Plastik', value: Number(hppPlastik || 0), barClass: 'bg-amber-500', textClass: 'text-amber-700' },
+    {
+      label: 'Laba Bersih',
+      value: Number(keuntunganBersih || 0),
+      barClass: Number(keuntunganBersih || 0) >= 0 ? 'bg-emerald-600' : 'bg-red-700',
+      textClass: Number(keuntunganBersih || 0) >= 0 ? 'text-emerald-700' : 'text-red-700',
+    },
+  ];
+
+  const maxAbs = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
+
+  return (
+    <div className="border rounded-xl p-4 bg-white space-y-3">
+      <div className="flex items-center justify-between gap-2 border-b pb-2">
+        <div>
+          <h3 className="font-bold text-sm text-slate-900">Perbandingan Pendapatan, Biaya & Laba Bersih</h3>
+          <p className="text-[11px] text-slate-500">Ringkasan batang periode {periodeLabel}</p>
+        </div>
+        <span className="text-[11px] font-medium text-slate-500">Skala proporsional</span>
+      </div>
+
+      <div className="space-y-3 pt-1">
+        {bars.map((b) => {
+          const widthPct = Math.min(100, Math.max(2, Math.round((Math.abs(b.value) / maxAbs) * 100)));
+          return (
+            <div key={b.label} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-700">{b.label}</span>
+                <span className={`font-bold ${b.textClass}`}>{rp(b.value)}</span>
+              </div>
+              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${b.barClass}`}
+                  style={{ width: `${widthPct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function OwnerDashboard({
   session,
   today,
