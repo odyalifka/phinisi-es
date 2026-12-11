@@ -975,13 +975,13 @@ export default function OwnerDashboard({
           </form>
         </section>
 
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <section className="grid grid-cols-1 lg:grid-cols-1 gap-6 text-xs">
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <h3 className="font-bold text-base text-slate-900">Piutang Pelanggan Aktif (Pembayaran Bertahap / Lunas)</h3>
             {data.allReceivables.length === 0 ? (
               <p className="text-slate-400">Tidak ada piutang berjalan.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                 {data.allReceivables.map((r: {
                   id: string;
                   event_date: string;
@@ -1013,74 +1013,8 @@ export default function OwnerDashboard({
             )}
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-            <div className="flex justify-between items-center">
-              <h3 className="font-bold text-base text-slate-900">Kewajiban Bonus Driver</h3>
-              {data.unpaidBonuses.length > 0 && (
-                <form action={bayarBonusDriver}>
-                  <input type="hidden" name="driver_name" value="__ALL__" />
-                  <button type="submit" className="bg-amber-600 text-white font-semibold px-3 py-1.5 rounded">
-                    Bayar Semua Bonus
-                  </button>
-                </form>
-              )}
-            </div>
-            {data.unpaidBonuses.length === 0 ? (
-              <p className="text-slate-400">Semua bonus driver sudah dibayarkan.</p>
-            ) : (
-              <div className="space-y-2">
-                {data.unpaidBonuses.map((b: { driver_name: string; jumlah_antar: number; total_bonus: number }, i: number) => (
-                  <div key={i} className="flex justify-between items-center border-b pb-2">
-                    <div>
-                      <p className="font-bold">{b.driver_name}</p>
-                      <p className="text-slate-500">{b.jumlah_antar} pengantaran - {rp(b.total_bonus)}</p>
-                    </div>
-                    <form action={bayarBonusDriver}>
-                      <input type="hidden" name="driver_name" value={b.driver_name} />
-                      <button type="submit" className="bg-blue-900 text-white font-semibold px-3 py-1.5 rounded">
-                        Bayar Bonus
-                      </button>
-                    </form>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </section>
 
-                <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
-          <div className="border-b pb-2">
-            <h2 className="text-base font-bold text-slate-900">Manajemen Karyawan Driver (Dropdown Pengantaran)</h2>
-            <p className="text-slate-500">Tambah driver baru, ubah nama driver, atau hapus driver yang sudah keluar. Riwayat pengantaran lama tetap aman tersimpan.</p>
-          </div>
-
-          <form action={tambahDriver} className="flex flex-col sm:flex-row gap-2 max-w-md">
-            <input type="text" name="driver_name" required placeholder="Nama driver baru..." className="flex-1 border rounded-lg px-3 py-2" />
-            <button type="submit" className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-4 py-2 rounded-lg">
-              + Tambah Driver
-            </button>
-          </form>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {data.drivers.map((drv: { id: string; name: string }) => (
-              <div key={drv.id} className="border rounded-lg p-3 bg-slate-50 flex items-center justify-between gap-2">
-                <form action={ubahDriver} className="flex items-center gap-1.5 flex-1">
-                  <input type="hidden" name="driver_id" value={drv.id} />
-                  <input type="text" name="new_name" defaultValue={drv.name} required className="w-full border bg-white rounded px-2 py-1 text-xs font-semibold" />
-                  <button type="submit" className="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded font-semibold">
-                    Simpan
-                  </button>
-                </form>
-                <form action={hapusDriver}>
-                  <input type="hidden" name="driver_id" value={drv.id} />
-                  <button type="submit" className="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded font-semibold">
-                    Hapus
-                  </button>
-                </form>
-              </div>
-            ))}
-          </div>
-        </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
