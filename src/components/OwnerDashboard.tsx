@@ -358,11 +358,6 @@ export default function OwnerDashboard({
         </section>
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <p className="text-xs font-medium text-slate-500 uppercase">Cash di Kas Pabrik</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{rp(cash.saldo_kas_pabrik_sekarang)}</p>
-            <p className="text-xs text-slate-400 mt-1">Uang tunai kas pabrik berjalan</p>
-          </div>
 
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Saldo Transfer di Staf</p>
@@ -424,9 +419,9 @@ export default function OwnerDashboard({
               <p className="text-[10px] text-slate-500 mt-0.5">Termasuk bonus & operasional</p>
             </div>
             <div className="border rounded-xl p-3.5 bg-emerald-50/50 border-emerald-200">
-              <p className="text-[11px] font-medium text-emerald-950">Cash Kas Pabrik (Periode)</p>
+              <p className="text-[11px] font-medium text-emerald-950">Kas Tunai Periode Ini</p>
               <p className="text-base font-bold text-emerald-700 mt-0.5">{rp(m.cashSeharusnyaPeriode ?? 0)}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">Transfer staff: {rp(m.transferSeharusnyaPeriode ?? saldoTransferStaf)}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">Transfer periode ini: {rp(m.transferSeharusnyaPeriode ?? 0)}</p>
             </div>
           </div>
 
