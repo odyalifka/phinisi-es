@@ -390,28 +390,31 @@ export default function StaffDashboard({
               <span className="block text-[11px] text-slate-600 mt-1">
                 Tidak menambah uang fisik di laci kas
               </span>
-            <div className="p-4 rounded-xl bg-teal-50/80 border border-teal-300">
-              <span className="block text-[11px] font-semibold text-teal-950 uppercase">Cash di Laci / Pabrik</span>
-              <span className="block text-lg font-bold text-teal-900 mt-1">
-                {formatRp(data.runningBalances?.cashInDrawerNow ?? 0)}
-              </span>
-              <span className="block text-[11px] text-slate-600 mt-1">
-                Start Awal Mingguan: {formatRp(data.runningBalances?.weeklyStartCash ?? data.weeklyStartCash ?? 0)} · Reset ke Rp 0 saat serah terima ke Owner
-              </span>
-            </div>
-
-            <div className="p-4 rounded-xl bg-indigo-50/80 border border-indigo-300">
-              <span className="block text-[11px] font-semibold text-indigo-950 uppercase">Saldo Harusnya di Rekening</span>
-              <span className="block text-lg font-bold text-indigo-900 mt-1">
-                {formatRp(data.runningBalances?.transferInAccountNow ?? 0)}
-              </span>
-              <span className="block text-[11px] text-slate-600 mt-1">
-                Reset ke Rp 0 saat serah terima transfer ke Owner
-              </span>
-            </div>
             </div>
           </div>
         </section>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-teal-50/80 border border-teal-300">
+                <span className="block text-[11px] font-semibold text-teal-950 uppercase">Cash di Laci / Pabrik</span>
+                <span className="block text-lg font-bold text-teal-900 mt-1">
+                  {formatRp(data.runningBalances?.cashInDrawerNow ?? 0)}
+                </span>
+                <span className="block text-[11px] text-slate-600 mt-1">
+                  Start Awal Mingguan: {formatRp(data.runningBalances?.weeklyStartCash ?? data.weeklyStartCash ?? 0)} · Reset ke Rp 0 saat serah terima ke Owner
+                </span>
+              </div>
+
+              <div className="p-4 rounded-xl bg-indigo-50/80 border border-indigo-300">
+                <span className="block text-[11px] font-semibold text-indigo-950 uppercase">Saldo Harusnya di Rekening</span>
+                <span className="block text-lg font-bold text-indigo-900 mt-1">
+                  {formatRp(data.runningBalances?.transferInAccountNow ?? 0)}
+                </span>
+                <span className="block text-[11px] text-slate-600 mt-1">
+                  Reset ke Rp 0 saat serah terima transfer ke Owner
+                </span>
+              </div>
+        </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
