@@ -1480,3 +1480,81 @@ export async function simpanUangStartAwalMingguan(formData: FormData) {
 
   redirectWith('success', 'Uang start awal mingguan berhasil disimpan.');
 }
+
+export async function simpanSemuaInputHarian(bundle: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi habis. Silakan login kembali.');
+
+  const hasSection = (prefix: string) => bundle.get(`has_${prefix}`) === '1';
+
+  const pickFormData = (prefix: string): FormData => {
+    const fd = new FormData();
+    const token = `${prefix}__`;
+    for (const [key, val] of bundle.entries()) {
+      if (key.startsWith(token)) {
+        fd.append(key.slice(token.length), val);
+      }
+    }
+    return fd;
+  };
+
+  const isNextRedirect = (err: unknown): boolean => {
+    if (!err || typeof err !== 'object') return false;
+    const digest = 'digest' in err ? String((err as { digest?: unknown }).digest || '') : '';
+    const message = 'message' in err ? String((err as { message?: unknown }).message || '') : '';
+    return digest.startsWith('NEXT_REDIRECT') || message.includes('NEXT_REDIRECT');
+  };
+
+  const runSubAction = async (label: string, fn: (fd: FormData) => Promise<void>, fd: FormData) => {
+    try {
+      await fn(fd);
+    } catch (err) {
+      if (isNextRedirect(err)) {
+        return { ok: true as const, label };
+      }
+      return {
+        ok: false as const,
+        label,
+        error: err instanceof Error ? err.message : 'Gagal menyimpan data.',
+      };
+    }
+    return { ok: true as const, label };
+  };
+
+  const tasks: Array<Promise<{ ok: boolean; label: string; error?: string }>> = [];
+
+  if (hasSection('produksi')) {
+    tasks.push(runSubAction('Produksi', tambahProduksiBatch, pickFormData('produksi')));
+  }
+  if (hasSection('pickup')) {
+    tasks.push(runSubAction('Pengambilan Langsung', tambahPengambilanLangsung, pickFormData('pickup')));
+  }
+  if (hasSection('delivery')) {
+    tasks.push(runSubAction('Pengantaran Driver', tambahPengantaran, pickFormData('delivery')));
+  }
+  if (hasSection('expense')) {
+    tasks.push(runSubAction('Pengeluaran', tambahPengeluaran, pickFormData('expense')));
+  }
+
+  if (tasks.length === 0) {
+    redirectWith('error', 'Tidak ada input yang diisi pada form harian.');
+  }
+
+  const results: Array<{ ok: boolean; label: string; error?: string }> = [];
+  for (const t of tasks) {
+    results.push(await t);
+  }
+
+  const succeeded = results.filter((r) => r.ok).map((r) => r.label);
+  const failed = results.filter((r) => !r.ok);
+
+  if (failed.length === 0) {
+    redirectWith('success', `Semua input berhasil disimpan (${succeeded.join(', ')}).`);
+  }
+
+  const errDetail = failed.map((f) => `${f.label}: ${f.error || 'gagal'}`).join(' | ');
+  if (succeeded.length > 0) {
+    redirectWith('error', `Sebagian tersimpan (${succeeded.join(', ')}). Gagal -> ${errDetail}`);
+  }
+  redirectWith('error', errDetail);
+}
