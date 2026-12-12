@@ -591,22 +591,6 @@ export default function StaffDashboard({
             </div>
           )}
 
-        <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold text-indigo-950">Simpan Semua Input Harian Sekaligus</p>
-            <p className="text-xs text-indigo-800">
-              Isi bagian yang diperlukan saja (Produksi, Pengambilan Langsung, Pengantaran, atau Pengeluaran). Bagian kosong otomatis dilewati.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={isSavingAll}
-            onClick={handleSimpanSemua}
-            className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-lg text-sm shrink-0"
-          >
-            {isSavingAll ? 'Menyimpan Semua...' : 'Simpan Semua Sekaligus'}
-          </button>
-        </div>
 
         <form ref={produksiFormRef} action={tambahProduksiBatch} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3">
@@ -1144,6 +1128,23 @@ export default function StaffDashboard({
             </button>
           </form>
         </section>
+
+        <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-indigo-950">Simpan Semua Input Harian Sekaligus</p>
+            <p className="text-xs text-indigo-800">
+              Isi bagian yang diperlukan saja (Produksi, Pengambilan Langsung, Pengantaran, atau Pengeluaran). Bagian kosong otomatis dilewati.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSavingAll}
+            onClick={handleSimpanSemua}
+            className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-lg text-sm shrink-0"
+          >
+            {isSavingAll ? 'Menyimpan Semua...' : 'Simpan Semua Sekaligus'}
+          </button>
+        </div>
 
         <section className="bg-white p-6 rounded-xl border border-amber-200 shadow-sm space-y-4">
           <div className="border-b pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
