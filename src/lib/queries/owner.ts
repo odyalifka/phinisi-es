@@ -270,9 +270,11 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     pool.query(
         `SELECT id,
                 handover_date::text AS handover_date,
-                amount_handed_over,
-                balance_before,
-                balance_after,
+                COALESCE(cash_handed_over, 0)::numeric AS cash_handed_over,
+                COALESCE(transfer_handed_over, 0)::numeric AS transfer_handed_over,
+                amount_handed_over::numeric AS amount_handed_over,
+                balance_before::numeric AS balance_before,
+                balance_after::numeric AS balance_after,
                 notes,
                 created_at
          FROM cash_handovers
@@ -374,6 +376,7 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     drivers: driversRes.rows,
     allReceivables: allReceivablesRes.rows,
     unpaidBonuses: unpaidBonusRes.rows,
+    recentHandovers: handoverHistRes.rows,
     recentDistributions: recentDistRes.rows,
     recentProductions: recentProdRes.rows,
     recentExpenses: recentExpRes.rows,

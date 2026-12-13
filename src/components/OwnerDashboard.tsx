@@ -10,6 +10,7 @@ import {
   logoutAction,
   simpanOpnameColdStorage,
   simpanOpnamePlastik,
+  batalkanSerahKasOwner,
   simpanSerahKasOwner,
   simpanUangStartAwalMingguan,
   tambahPengambilanLangsung,
@@ -813,7 +814,76 @@ export default function OwnerDashboard({
             <button type="submit" className="w-full bg-teal-800 hover:bg-teal-700 text-white font-semibold py-2 rounded-lg">
               Catat Setoran ke Owner
             </button>
-          </form>
+          </form>
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs md:col-span-2">
+              <h3 className="font-bold text-base text-slate-900 border-b pb-2">Riwayat Serah Terima ke Owner</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b text-slate-500">
+                      <th className="py-2 pr-3">Tanggal</th>
+                      <th className="py-2 pr-3">Cash</th>
+                      <th className="py-2 pr-3">Transfer</th>
+                      <th className="py-2 pr-3">Total</th>
+                      <th className="py-2 pr-3">Catatan</th>
+                      <th className="py-2">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data.recentHandovers || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-4 text-center text-slate-400">
+                          Belum ada riwayat serah terima.
+                        </td>
+                      </tr>
+                    ) : (
+                      (data.recentHandovers || []).map((h: {
+                        id: string;
+                        handover_date: string;
+                        cash_handed_over?: number | string;
+                        transfer_handed_over?: number | string;
+                        amount_handed_over: number | string;
+                        notes?: string | null;
+                      }) => (
+                        <tr key={h.id} className="border-b last:border-b-0">
+                          <td className="py-2 pr-3 whitespace-nowrap">{h.handover_date}</td>
+                          <td className="py-2 pr-3 whitespace-nowrap">{rp(Number(h.cash_handed_over || 0))}</td>
+                          <td className="py-2 pr-3 whitespace-nowrap">{rp(Number(h.transfer_handed_over || 0))}</td>
+                          <td className="py-2 pr-3 whitespace-nowrap font-semibold">{rp(Number(h.amount_handed_over || 0))}</td>
+                          <td className="py-2 pr-3">{h.notes || '-'}</td>
+                          <td className="py-2">
+                            <form
+                              action={batalkanSerahKasOwner}
+                              onSubmit={(e) => {
+                                if (!window.confirm(`Yakin batalkan serah terima tanggal ${h.handover_date} sebesar ${rp(Number(h.amount_handed_over || 0))}?`)) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              className="flex items-center gap-1.5"
+                            >
+                              <input type="hidden" name="id" value={h.id} />
+                              <input
+                                type="text"
+                                name="reason"
+                                placeholder="Alasan batal..."
+                                required
+                                className="border rounded px-2 py-1 text-[11px] w-36"
+                              />
+                              <button
+                                type="submit"
+                                className="bg-rose-600 hover:bg-rose-500 text-white font-semibold px-2.5 py-1 rounded text-[11px] whitespace-nowrap"
+                              >
+                                Batalkan
+                              </button>
+                            </form>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
         </section>
         
         <form action={simpanUangStartAwalMingguan} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">

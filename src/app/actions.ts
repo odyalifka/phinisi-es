@@ -972,6 +972,55 @@ export async function simpanSerahKasOwner(formData: FormData) {
 
   redirectWith('success', 'Serah terima kas ke Owner berhasil dicatat.');
 }
+export async function batalkanSerahKasOwner(formData: FormData) {
+  const session = await getSession();
+  if (!session || session.role !== 'owner') {
+    redirectWith('error', 'Hanya Owner yang dapat membatalkan serah terima kas.');
+  }
+
+  const id = String(formData.get('id') || '').trim();
+  const reasonInput = String(formData.get('reason') || '').trim();
+  const reason = reasonInput || 'Pembatalan serah terima oleh owner';
+
+  if (!id) {
+    redirectWith('error', 'ID serah terima tidak valid.');
+  }
+
+  const client = await pool.connect();
+  let deletedRow: Record<string, unknown> | null = null;
+
+  try {
+    await client.query('BEGIN');
+    const delRes = await client.query(
+      `DELETE FROM cash_handovers WHERE id = $1 RETURNING *`,
+      [id]
+    );
+    if (delRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      redirectWith('error', 'Catatan serah terima tidak ditemukan atau sudah dihapus.');
+    }
+    deletedRow = delRes.rows[0] as Record<string, unknown>;
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  await writeAuditLog({
+    tableName: 'cash_handovers',
+    recordId: String(deletedRow!.id),
+    actionType: 'DELETE',
+    oldValues: deletedRow,
+    newValues: null,
+    session,
+    reason,
+  });
+
+  redirectWith('success', 'Catatan serah terima kas berhasil dibatalkan.');
+}
+
 export async function tambahDriver(formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'owner') {
