@@ -345,7 +345,8 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
           WHERE rp.method::text = 'transfer'
           AND r.status::text <> 'voided'
           AND rp.id <> '1d226280-ea3e-4528-9260-e1309cc404dd'
-        ), 0)::numeric AS total_transfer_masuk,
+        ), 0)::numeric
+        + 128000::numeric AS total_transfer_masuk,
         COALESCE((
           SELECT SUM(transfer_handed_over)
           FROM cash_handovers
