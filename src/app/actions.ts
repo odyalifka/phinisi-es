@@ -1599,3 +1599,102 @@ export async function simpanSemuaInputHarian(bundle: FormData) {
   }
   redirectWith('error', errDetail);
 }
+
+
+export async function simpanPengeluaranBatch(batchFormData: FormData) {
+  const session = await getSession();
+  if (!session) redirectWith('error', 'Sesi login tidak valid.');
+
+  const count = Math.max(0, Math.floor(Number(batchFormData.get('batch_count') || 0)));
+  if (count <= 0) {
+    redirectWith('error', 'Belum ada item pengeluaran yang ditambahkan.');
+  }
+
+  const MANDATORY_DESC = new Set([
+    'perawatan_kendaraan',
+    'material_operasional',
+    'konsumsi',
+    'lainnya',
+  ]);
+  const defaultCategoryDesc: Record<string, string> = {
+    bbm: 'BBM Operasional',
+    bonus_driver: 'Bonus Driver',
+    uang_makan_driver: 'Uang Makan Driver',
+    bonus_pengantaran_om_agung: 'Bonus Pengantaran Om Agung',
+    bonus_produksi_om_agung: 'Bonus Produksi Om Agung',
+  };
+
+  const actorId = await resolveActorId(session.id);
+  const todayWita = getTodayWita();
+  const insertedDescs: string[] = [];
+  const errors: string[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const expense_date = String(batchFormData.get(`item_${i}_expense_date`) || todayWita).trim();
+    const category = String(batchFormData.get(`item_${i}_category`) || 'bbm').trim();
+    const description = String(batchFormData.get(`item_${i}_description`) || '').trim();
+    const amount = Math.round(Number(batchFormData.get(`item_${i}_amount`) || 0));
+    const requestedSource = String(batchFormData.get(`item_${i}_source`) || 'factory_cash').trim();
+    const source = session.role === 'owner' ? requestedSource : 'factory_cash';
+    const receiptFile = batchFormData.get(`receipt_${i}`) as File | null;
+
+    if (amount <= 0) {
+      errors.push(`Item #${i + 1}: nominal harus > Rp 0`);
+      continue;
+    }
+    if (MANDATORY_DESC.has(category) && !description) {
+      errors.push(`Item #${i + 1}: keterangan wajib diisi untuk kategori ${category}`);
+      continue;
+    }
+
+    const isReceiptMandatory = MANDATORY_RECEIPT_CATEGORIES.has(category);
+    const hasFile = Boolean(receiptFile && receiptFile.size > 0);
+    if (isReceiptMandatory && !hasFile) {
+      errors.push(`Item #${i + 1}: wajib melampirkan foto bukti nota untuk ${category}`);
+      continue;
+    }
+
+    let receiptUrl: string | null = null;
+    if (hasFile && receiptFile) {
+      try {
+        receiptUrl = await uploadReceiptToSupabase(receiptFile, expense_date);
+      } catch (err) {
+        errors.push(`Item #${i + 1}: ${err instanceof Error ? err.message : 'gagal upload nota'}`);
+        continue;
+      }
+    }
+
+    const finalDescription = description || defaultCategoryDesc[category] || category.replace(/_/g, ' ');
+
+    try {
+      const ins = await pool.query(
+        `INSERT INTO expenses (expense_date, category, description, amount, source, receipt_url, created_by)
+         VALUES ($1, $2, $3, $4, $5::payment_source, $6, $7)
+         RETURNING id`,
+        [expense_date, category, finalDescription, amount, source, receiptUrl, actorId]
+      );
+
+      await writeAuditLog({
+        tableName: 'expenses',
+        recordId: ins.rows[0].id,
+        actionType: 'INSERT',
+        oldValues: null,
+        newValues: { expense_date, category, description: finalDescription, amount, source, receipt_url: receiptUrl },
+        session,
+        reason: 'Pencatatan pengeluaran operasional (batch)',
+      });
+
+      insertedDescs.push(`${finalDescription} (${amount.toLocaleString('id-ID')})`);
+    } catch (err) {
+      errors.push(`Item #${i + 1}: ${err instanceof Error ? err.message : 'gagal simpan'}`);
+    }
+  }
+
+  if (errors.length === 0) {
+    redirectWith('success', `${insertedDescs.length} pengeluaran berhasil disimpan: ${insertedDescs.join(', ')}.`);
+  }
+  if (insertedDescs.length > 0) {
+    redirectWith('error', `${insertedDescs.length} pengeluaran tersimpan, namun ada kendala: ${errors.join(' | ')}`);
+  }
+  redirectWith('error', errors.join(' | '));
+}
