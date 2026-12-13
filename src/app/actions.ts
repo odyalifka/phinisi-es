@@ -1011,7 +1011,7 @@ export async function batalkanSerahKasOwner(formData: FormData) {
   await writeAuditLog({
     tableName: 'cash_handovers',
     recordId: String(deletedRow!.id),
-    actionType: 'DELETE',
+    actionType: 'VOID',
     oldValues: deletedRow,
     newValues: null,
     session,

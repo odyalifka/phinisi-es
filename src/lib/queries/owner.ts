@@ -376,7 +376,7 @@ export async function getOwnerDashboardData(mode: PeriodMode, refDate: string) {
     drivers: driversRes.rows,
     allReceivables: allReceivablesRes.rows,
     unpaidBonuses: unpaidBonusRes.rows,
-    recentHandovers: handoverHistRes.rows,
+    recentHandovers: allHandoversRes.rows,
     recentDistributions: recentDistRes.rows,
     recentProductions: recentProdRes.rows,
     recentExpenses: recentExpRes.rows,
