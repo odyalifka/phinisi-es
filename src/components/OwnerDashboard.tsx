@@ -1269,7 +1269,7 @@ export default function OwnerDashboard({
               return actor;
             };
 
-            const formatActionLabel = (actionType: string, tableName: string) => {
+            const formatActionLabel = (actionType: string, tableName: string, rawVal?: unknown) => {
               const act = String(actionType || '').toUpperCase();
               const tbl = String(tableName || '').toLowerCase();
               const isDeleteOrVoid = act === 'VOID' || act === 'DELETE';
@@ -1292,11 +1292,24 @@ export default function OwnerDashboard({
               if (tbl === 'cash_handovers') {
                 return isDeleteOrVoid ? 'Batal Serah Terima' : 'Catat Serah Terima';
               }
-              if (tbl === 'receivables') {
-                return isDeleteOrVoid ? 'Hapus Piutang' : 'Catat Piutang';
-              }
               if (tbl === 'receivable_payments') {
                 return isDeleteOrVoid ? 'Hapus Bayar Piutang' : 'Bayar Piutang';
+              }
+              if (tbl === 'receivables') {
+                let parsed: Record<string, unknown> | null = null;
+                if (rawVal && typeof rawVal === 'object') {
+                  parsed = rawVal as Record<string, unknown>;
+                } else if (typeof rawVal === 'string') {
+                  try {
+                    parsed = JSON.parse(rawVal) as Record<string, unknown>;
+                  } catch {
+                    parsed = null;
+                  }
+                }
+                if (parsed && (parsed.paid_amount !== undefined || parsed.payment_id !== undefined)) {
+                  return isDeleteOrVoid ? 'Hapus Bayar Piutang' : 'Bayar Piutang';
+                }
+                return isDeleteOrVoid ? 'Hapus Piutang' : 'Catat Piutang';
               }
               if (tbl === 'drivers') {
                 return act === 'INSERT' ? 'Tambah Driver' : act === 'UPDATE' ? 'Ubah Driver' : 'Hapus Driver';
@@ -1339,59 +1352,72 @@ export default function OwnerDashboard({
 
             const formatSummary = (val: unknown) => {
               if (!val) return '-';
-              if (typeof val === 'string') return val;
-              try {
-                const obj = val as Record<string, unknown>;
-                const parts: string[] = [];
-
-                const distType = obj.dist_type ? formatDistTypeLabel(obj.dist_type) : '';
-                const size = obj.size ? String(obj.size) : '';
-                if (distType || size) {
-                  parts.push([distType, size].filter(Boolean).join(' '));
+              let obj: Record<string, unknown> | null = null;
+              if (typeof val === 'string') {
+                try {
+                  obj = JSON.parse(val) as Record<string, unknown>;
+                } catch {
+                  return val;
                 }
-
-                const qtyVal = obj.qty ?? obj.good_qty ?? obj.gross_qty;
-                if (qtyVal !== undefined && qtyVal !== null && qtyVal !== '') {
-                  const labelQty =
-                    obj.qty !== undefined && obj.qty !== null && obj.qty !== ''
-                      ? `${String(qtyVal)} bks`
-                      : `Produksi ${String(qtyVal)} bks`;
-                  parts.push(labelQty);
-                }
-
-                if (obj.damaged_plastic_qty !== undefined && obj.damaged_plastic_qty !== null && Number(obj.damaged_plastic_qty) > 0) {
-                  parts.push(`Plastik rusak ${String(obj.damaged_plastic_qty)} lbr`);
-                }
-
-                const moneyVal = obj.amount ?? obj.total_amount ?? obj.amount_handed_over ?? obj.total_billed;
-                if (moneyVal !== undefined && moneyVal !== null && moneyVal !== '') {
-                  parts.push(formatMoneyShort(moneyVal));
-                }
-
-                if (obj.payment_method) {
-                  parts.push(formatPaymentLabel(obj.payment_method));
-                }
-
-                if (obj.driver_name) {
-                  parts.push(`Driver: ${String(obj.driver_name)}`);
-                }
-
-                if (obj.customer_name) {
-                  parts.push(`Pelanggan: ${String(obj.customer_name)}`);
-                }
-
-                if (obj.category) {
-                  parts.push(String(obj.category).replace(/_/g, ' '));
-                }
-
-                if (obj.notes) {
-                  parts.push(String(obj.notes));
-                }
-
-                return parts.length > 0 ? parts.join(' ? ') : JSON.stringify(obj);
-              } catch {
-                return String(val);
+              } else if (typeof val === 'object') {
+                obj = val as Record<string, unknown>;
               }
+              if (!obj) return String(val);
+
+              const sep = ' \u00b7 ';
+              const parts: string[] = [];
+
+              const distType = obj.dist_type ? formatDistTypeLabel(obj.dist_type) : '';
+              const size = obj.size ? String(obj.size) : '';
+              if (distType || size) {
+                parts.push([distType, size].filter(Boolean).join(' '));
+              }
+
+              const qtyVal = obj.qty ?? obj.good_qty ?? obj.gross_qty;
+              if (qtyVal !== undefined && qtyVal !== null && qtyVal !== '') {
+                const labelQty =
+                  obj.qty !== undefined && obj.qty !== null && obj.qty !== ''
+                    ? `${String(qtyVal)} bks`
+                    : `Produksi ${String(qtyVal)} bks`;
+                parts.push(labelQty);
+              }
+
+              if (obj.damaged_plastic_qty !== undefined && obj.damaged_plastic_qty !== null && Number(obj.damaged_plastic_qty) > 0) {
+                parts.push(`Plastik rusak ${String(obj.damaged_plastic_qty)} lbr`);
+              }
+
+              const moneyVal =
+                obj.paid_amount ?? obj.amount ?? obj.total_amount ?? obj.amount_handed_over ?? obj.total_billed;
+              if (moneyVal !== undefined && moneyVal !== null && moneyVal !== '') {
+                parts.push(formatMoneyShort(moneyVal));
+              }
+
+              const payMethod = obj.payment_method ?? obj.method;
+              if (payMethod) {
+                parts.push(formatPaymentLabel(payMethod));
+              }
+
+              if (obj.remaining_balance !== undefined && obj.remaining_balance !== null && obj.remaining_balance !== '') {
+                parts.push(`Sisa ${formatMoneyShort(obj.remaining_balance)}`);
+              }
+
+              if (obj.driver_name) {
+                parts.push(`Driver: ${String(obj.driver_name)}`);
+              }
+
+              if (obj.customer_name) {
+                parts.push(`Pelanggan: ${String(obj.customer_name)}`);
+              }
+
+              if (obj.category) {
+                parts.push(String(obj.category).replace(/_/g, ' '));
+              }
+
+              if (obj.notes) {
+                parts.push(String(obj.notes));
+              }
+
+              return parts.length > 0 ? parts.join(sep) : JSON.stringify(obj);
             };
 
             return (
@@ -1448,7 +1474,7 @@ export default function OwnerDashboard({
                             <td className="p-2 whitespace-nowrap text-slate-700">{log.waktu_wita}</td>
                             <td className="p-2 font-medium text-slate-800">{formatActor(log.changed_by)}</td>
                             <td className="p-2 font-bold text-slate-900 whitespace-nowrap">
-                              {formatActionLabel(log.action_type, log.table_name)}
+                              {formatActionLabel(log.action_type, log.table_name, log.new_values ?? log.old_values)}
                             </td>
                             <td className="p-2 text-slate-700">{log.reason || '-'}</td>
                             <td className="p-2 text-[11px] text-slate-700 break-words">
@@ -1460,6 +1486,7 @@ export default function OwnerDashboard({
                                 '-'
                               )}
                             </td>
+                          </tr>                            </td>
                           </tr>
                         ))
                       )}
