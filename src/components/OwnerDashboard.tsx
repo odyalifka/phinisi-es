@@ -1254,11 +1254,87 @@ export default function OwnerDashboard({
               });
             });
             const formatActor = (actor: string) => {
-              if (!actor) return 'Sistem';
-              if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(actor) || actor === '22222222-2222-2222-2222-222222222222') {
-                return 'Sistem / Trigger DB';
+              const raw = String(actor || '').trim().toLowerCase();
+              if (!raw) return 'Sistem';
+              if (
+                raw === 'sistem' ||
+                raw === 'sistem / trigger db' ||
+                raw === '22222222-2222-2222-2222-222222222222' ||
+                /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(raw)
+              ) {
+                return 'Sistem';
               }
+              if (raw.includes('owner')) return 'Owner';
+              if (raw.includes('staff') || raw.includes('operator')) return 'Staff';
               return actor;
+            };
+
+            const formatActionLabel = (actionType: string, tableName: string) => {
+              const act = String(actionType || '').toUpperCase();
+              const tbl = String(tableName || '').toLowerCase();
+              const isDeleteOrVoid = act === 'VOID' || act === 'DELETE';
+
+              if (tbl === 'distributions') {
+                return isDeleteOrVoid ? 'Hapus Distribusi' : 'Tambah Distribusi';
+              }
+              if (tbl === 'expenses') {
+                return isDeleteOrVoid ? 'Hapus Pengeluaran' : 'Tambah Pengeluaran';
+              }
+              if (tbl === 'productions') {
+                return isDeleteOrVoid ? 'Hapus Produksi' : 'Tambah Produksi';
+              }
+              if (tbl === 'plastic_opnames') {
+                return isDeleteOrVoid ? 'Hapus Opname Plastik' : 'Opname Plastik';
+              }
+              if (tbl === 'plastic_purchases') {
+                return isDeleteOrVoid ? 'Hapus Beli Plastik' : 'Beli Plastik';
+              }
+              if (tbl === 'cash_handovers') {
+                return isDeleteOrVoid ? 'Batal Serah Terima' : 'Catat Serah Terima';
+              }
+              if (tbl === 'receivables') {
+                return isDeleteOrVoid ? 'Hapus Piutang' : 'Catat Piutang';
+              }
+              if (tbl === 'receivable_payments') {
+                return isDeleteOrVoid ? 'Hapus Bayar Piutang' : 'Bayar Piutang';
+              }
+              if (tbl === 'drivers') {
+                return act === 'INSERT' ? 'Tambah Driver' : act === 'UPDATE' ? 'Ubah Driver' : 'Hapus Driver';
+              }
+
+              const actLabel =
+                act === 'INSERT'
+                  ? 'Tambah'
+                  : act === 'UPDATE'
+                  ? 'Ubah'
+                  : isDeleteOrVoid
+                  ? 'Hapus'
+                  : act === 'PAYMENT'
+                  ? 'Pembayaran'
+                  : act;
+              const tblLabel = tbl ? tbl.replace(/_/g, ' ') : '';
+              return tblLabel ? `${actLabel} ${tblLabel}` : actLabel;
+            };
+
+            const formatPaymentLabel = (pm: unknown) => {
+              const v = String(pm || '').toLowerCase();
+              if (v === 'cash') return 'Tunai';
+              if (v === 'transfer') return 'Transfer';
+              if (v === 'receivable') return 'Piutang';
+              return String(pm || '');
+            };
+
+            const formatDistTypeLabel = (dt: unknown) => {
+              const v = String(dt || '').toLowerCase();
+              if (v === 'delivery') return 'Antar';
+              if (v === 'pickup') return 'Ambil';
+              return String(dt || '');
+            };
+
+            const formatMoneyShort = (val: unknown) => {
+              const num = Number(val);
+              if (!Number.isFinite(num)) return String(val);
+              return `Rp ${Math.round(num).toLocaleString('id-ID')}`;
             };
 
             const formatSummary = (val: unknown) => {
@@ -1266,14 +1342,53 @@ export default function OwnerDashboard({
               if (typeof val === 'string') return val;
               try {
                 const obj = val as Record<string, unknown>;
-                const keys = ['size', 'qty', 'gross_qty', 'good_qty', 'damaged_plastic_qty', 'amount', 'payment_method', 'dist_type', 'driver_name', 'category', 'notes'];
                 const parts: string[] = [];
-                for (const k of keys) {
-                  if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') {
-                    parts.push(`${k}: ${String(obj[k])}`);
-                  }
+
+                const distType = obj.dist_type ? formatDistTypeLabel(obj.dist_type) : '';
+                const size = obj.size ? String(obj.size) : '';
+                if (distType || size) {
+                  parts.push([distType, size].filter(Boolean).join(' '));
                 }
-                return parts.length > 0 ? parts.join(' · ') : JSON.stringify(obj);
+
+                const qtyVal = obj.qty ?? obj.good_qty ?? obj.gross_qty;
+                if (qtyVal !== undefined && qtyVal !== null && qtyVal !== '') {
+                  const labelQty =
+                    obj.qty !== undefined && obj.qty !== null && obj.qty !== ''
+                      ? `${String(qtyVal)} bks`
+                      : `Produksi ${String(qtyVal)} bks`;
+                  parts.push(labelQty);
+                }
+
+                if (obj.damaged_plastic_qty !== undefined && obj.damaged_plastic_qty !== null && Number(obj.damaged_plastic_qty) > 0) {
+                  parts.push(`Plastik rusak ${String(obj.damaged_plastic_qty)} lbr`);
+                }
+
+                const moneyVal = obj.amount ?? obj.total_amount ?? obj.amount_handed_over ?? obj.total_billed;
+                if (moneyVal !== undefined && moneyVal !== null && moneyVal !== '') {
+                  parts.push(formatMoneyShort(moneyVal));
+                }
+
+                if (obj.payment_method) {
+                  parts.push(formatPaymentLabel(obj.payment_method));
+                }
+
+                if (obj.driver_name) {
+                  parts.push(`Driver: ${String(obj.driver_name)}`);
+                }
+
+                if (obj.customer_name) {
+                  parts.push(`Pelanggan: ${String(obj.customer_name)}`);
+                }
+
+                if (obj.category) {
+                  parts.push(String(obj.category).replace(/_/g, ' '));
+                }
+
+                if (obj.notes) {
+                  parts.push(String(obj.notes));
+                }
+
+                return parts.length > 0 ? parts.join(' ? ') : JSON.stringify(obj);
               } catch {
                 return String(val);
               }
@@ -1316,7 +1431,7 @@ export default function OwnerDashboard({
                         <th className="p-2">Waktu (WITA)</th>
                         <th className="p-2">Pengguna</th>
                         <th className="p-2">Aksi & Tabel</th>
-                        <th className="p-2">Alasan</th>
+                        <th className="p-2">Keterangan</th>
                         <th className="p-2">Ringkasan Data</th>
                       </tr>
                     </thead>
@@ -1333,19 +1448,19 @@ export default function OwnerDashboard({
                             <td className="p-2 whitespace-nowrap text-slate-700">{log.waktu_wita}</td>
                             <td className="p-2 font-medium text-slate-800">{formatActor(log.changed_by)}</td>
                             <td className="p-2 font-bold text-slate-900 whitespace-nowrap">
-                              {log.action_type} ({log.table_name})
+                              {formatActionLabel(log.action_type, log.table_name)}
                             </td>
                             <td className="p-2 text-slate-700">{log.reason || '-'}</td>
                             <td className="p-2 text-[11px] text-slate-700 break-words">
-                              {log.old_values ? (
-                                <div className="text-slate-500">
-                                  <span className="font-semibold">Lama:</span> {formatSummary(log.old_values)}
-                                </div>
-                              ) : null}
-                              <div className="text-slate-900">
-                                <span className="font-semibold">Baru:</span> {formatSummary(log.new_values)}
-                              </div>
+                              {log.new_values ? (
+                                <div>{formatSummary(log.new_values)}</div>
+                              ) : log.old_values ? (
+                                <div>{formatSummary(log.old_values)}</div>
+                              ) : (
+                                '-'
+                              )}
                             </td>
+                          </tr>                            </td>
                           </tr>
                         ))
                       )}
