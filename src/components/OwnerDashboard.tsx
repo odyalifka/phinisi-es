@@ -1460,7 +1460,6 @@ export default function OwnerDashboard({
                                 '-'
                               )}
                             </td>
-                          </tr>                            </td>
                           </tr>
                         ))
                       )}
