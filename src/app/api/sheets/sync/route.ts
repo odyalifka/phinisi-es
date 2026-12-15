@@ -37,21 +37,29 @@ function parseIsoDateParts(isoDate: string) {
 }
 
 function mapExpenseCategoryToSheet(cat: string): string {
-  const c = String(cat || '').toLowerCase();
-  if (c.includes('bbm') || c.includes('transport') || c.includes('bensin')) return 'BBM & Transportasi';
-  if (c.includes('listrik') || c.includes('pln') || c.includes('utilitas') || c.includes('air')) return 'Listrik & Utilitas';
-  if (c.includes('perawatan') || c.includes('servis') || c.includes('bengkel') || c.includes('kendaraan')) {
+  const raw = String(cat || '').trim();
+  const c = raw.toLowerCase();
+  if (!c) return 'Material & Perlengkapan';
+  if (c.includes('bbm') || c.includes('transport') || c.includes('bensin') || c.includes('ongkir')) {
+    return 'BBM & Transportasi';
+  }
+  if (c.includes('listrik') || c.includes('pln') || c.includes('utilitas') || c.includes('air') || c.includes('pdam') || c.includes('wifi') || c.includes('internet')) {
+    return 'Listrik & Utilitas';
+  }
+  if (c.includes('perawatan') || c.includes('servis') || c.includes('bengkel') || c.includes('kendaraan') || c.includes('ban') || c.includes('oli') || c.includes('plat')) {
     return 'Perawatan Kendaraan';
   }
-  if (c.includes('material') || c.includes('perlengkapan') || c.includes('plastik') || c.includes('operasional')) {
+  if (c.includes('material') || c.includes('perlengkapan') || c.includes('plastik') || c.includes('operasional') || c.includes('gaji') || c.includes('upah') || c.includes('atk') || c.includes('konsumsi')) {
     return 'Material & Perlengkapan';
   }
-  return String(cat || 'Operasional').replace(/_/g, ' ');
+  return 'Material & Perlengkapan';
 }
 
 function mapExpenseSourceToJenis(src: string): string {
-  const s = String(src || '').toLowerCase();
-  if (s === 'owner_direct' || s === 'other_transfer' || s === 'transfer') return 'Non-Operasional';
+  const s = String(src || '').trim().toLowerCase();
+  if (s === 'owner_direct' || s === 'other_transfer' || s === 'transfer' || s.includes('non')) {
+    return 'Non-Operasional';
+  }
   return 'Operasional';
 }
 
