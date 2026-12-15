@@ -292,6 +292,34 @@ export default function OwnerDashboard({
   const totalTransferDiserahkan = Number(data.transferSummary?.total_transfer_diserahkan || 0);
   const saldoTransferStaf = Math.max(totalTransferMasuk - totalTransferDiserahkan, 0);
 
+  const [syncingSheets, setSyncingSheets] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  const handleSyncGoogleSheets = async (syncAll = false) => {
+    setSyncingSheets(true);
+    setSyncMessage(null);
+    try {
+      const res = await fetch('/api/sheets/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(syncAll ? { all: true } : { start: data.range?.start, end: data.range?.end }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setSyncMessage(`Gagal sync: ${json.error || 'Terjadi kesalahan'}`);
+      } else {
+        const s = json.summary || {};
+        setSyncMessage(
+          `Sync berhasil: Pengeluaran +${s.pengeluaranInserted || 0}, Penjualan ${s.penjualanUpdated || 0}, Buku Besar ${s.bukuBesarUpdated || 0}, Produksi ${s.produksiUpdated || 0}, Plastik ${s.kontrolPlastikUpdated || 0}, Kas Owner ${s.kasOwnerUpdated || 0}.`
+        );
+      }
+    } catch (err) {
+      setSyncMessage(`Gagal sync: ${err instanceof Error ? err.message : 'Kesalahan jaringan'}`);
+    } finally {
+      setSyncingSheets(false);
+    }
+  };
+
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8 text-slate-800">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -308,9 +336,31 @@ export default function OwnerDashboard({
               <button type="submit" className="text-xs bg-rose-600 hover:bg-rose-500 text-white font-semibold px-3 py-1.5 rounded-full">
                 Keluar
               </button>
+            <button
+              type="button"
+              disabled={syncingSheets}
+              onClick={() => handleSyncGoogleSheets(false)}
+              className="text-xs bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold px-3 py-1.5 rounded-full"
+            >
+              {syncingSheets ? 'Menyinkronkan...' : 'Sync Periode ke Sheets'}
+            </button>
+            <button
+              type="button"
+              disabled={syncingSheets}
+              onClick={() => handleSyncGoogleSheets(true)}
+              className="text-xs bg-teal-700 hover:bg-teal-600 disabled:opacity-60 text-white font-semibold px-3 py-1.5 rounded-full"
+            >
+              Sync Semua ke Sheets
+            </button>
             </form>
           </div>
         </header>
+        {syncMessage && (
+          <div className="bg-white border border-slate-200 text-slate-800 text-xs px-4 py-3 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <span>{syncMessage}</span>
+            <button type="button" onClick={() => setSyncMessage(null)} className="text-slate-400 hover:text-slate-700 font-bold">?</button>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-xl text-sm font-medium">
