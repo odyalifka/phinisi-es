@@ -725,10 +725,11 @@ export default function OwnerDashboard({
                   harga_rata_rata_tertimbang: number;
                 }) => {
                   const lastOp = latestPlasticOpnameMap.get(row.size);
-                  const selisih = lastOp ? Number(lastOp.actual_qty) - Number(lastOp.theoretical_qty) : 0;
+                  const teoretisNow = Number(row.stok_teoretis || 0);
+                  const selisih = lastOp ? Number(lastOp.actual_qty) - teoretisNow : 0;
                   const pct =
-                    lastOp && Number(lastOp.theoretical_qty) > 0
-                      ? ((selisih / Number(lastOp.theoretical_qty)) * 100).toFixed(2)
+                    lastOp && teoretisNow > 0
+                      ? ((selisih / teoretisNow) * 100).toFixed(2)
                       : '0.00';
                   return (
                     <tr key={row.size}>
