@@ -400,19 +400,19 @@ export default function OwnerDashboard({
         )}
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm" style={{ background: 'linear-gradient(145deg, rgba(255, 214, 206, 0.90), rgba(244, 179, 169, 0.76))', backdropFilter: 'blur(16px)', borderColor: 'rgba(255,255,255,0.75)' }}>
             <p className="text-xs font-medium text-slate-500 uppercase">Saldo Kas Pabrik Sekarang</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{rp(cash.saldo_kas_pabrik_sekarang)}</p>
             <p className="text-xs text-slate-400 mt-1">Total Tunai Masuk: {rp(cash.total_uang_tunai_masuk)}</p>
           </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm" style={{ background: 'linear-gradient(145deg, rgba(255, 228, 196, 0.92), rgba(245, 196, 154, 0.78))', backdropFilter: 'blur(16px)', borderColor: 'rgba(255,255,255,0.75)' }}>
             <p className="text-xs font-medium text-slate-500 uppercase">Keuntungan Bersih ({data.range.label})</p>
             <p className={`text-2xl font-bold mt-1 ${m.keuntunganBersih >= 0 ? 'text-blue-900' : 'text-rose-600'}`}>
               {rp(m.keuntunganBersih)}
             </p>
             <p className="text-xs text-slate-400 mt-1">Setoran ke owner tidak mengurangi laba</p>
           </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm" style={{ background: 'linear-gradient(145deg, rgba(244, 215, 200, 0.92), rgba(226, 188, 170, 0.78))', backdropFilter: 'blur(16px)', borderColor: 'rgba(255,255,255,0.75)' }}>
             <p className="text-xs font-medium text-slate-500 uppercase">Saldo Transfer di Staf</p>
             <p className="text-2xl font-bold text-blue-900 mt-1">{rp(saldoTransferStaf)}</p>
             <p className="text-xs text-slate-400 mt-1">
@@ -421,7 +421,7 @@ export default function OwnerDashboard({
           </div>
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
             <p className="text-xs font-medium text-slate-500 uppercase">Rekapan Historis Serah Terima Owner</p>
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline justify-between gap-2" style={{ background: 'linear-gradient(145deg, rgba(232, 214, 208, 0.92), rgba(206, 183, 176, 0.80))', backdropFilter: 'blur(16px)', borderColor: 'rgba(255,255,255,0.75)' }}>
               <span className="text-xs text-slate-600">Kas Pabrik Teoretis Harus Diserahkan:</span>
               <span className="text-base font-bold text-emerald-700">
                 {rp(Math.max(Number(cash.saldo_kas_pabrik_sekarang || 0), 0))}
@@ -1255,7 +1255,7 @@ export default function OwnerDashboard({
         </section>
 
                 <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2" data-card="audit-log">
             <span id="audit-log" className="block -mt-6 pt-6" /><h2 className="text-base font-bold text-slate-900">Audit Log Perubahan & Pembatalan Sistem</h2>
             <span className="text-xs text-slate-500">Riwayat 7 hari terakhir · Klik tanggal untuk melihat log per hari</span>
           </div>

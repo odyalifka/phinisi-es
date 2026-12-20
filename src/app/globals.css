@@ -111,3 +111,21 @@ body {
   background: linear-gradient(135deg, #e05a47 0%, #c94635 100%) !important;
   box-shadow: 0 6px 16px -6px rgba(224, 90, 71, 0.55);
 }
+
+
+/* === Card Glassy Sweep === */
+.glass-canvas [class*="border-slate-200"],
+.glass-canvas .rounded-xl.shadow-sm {
+  background: linear-gradient(155deg, rgba(255, 247, 243, 0.84), rgba(242, 227, 220, 0.72)) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.glass-canvas [data-card="audit-log"],
+.glass-canvas [data-card="audit-log"] > div {
+  background: linear-gradient(155deg, rgba(235, 227, 223, 0.90), rgba(212, 202, 197, 0.78)) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(255, 255, 255, 0.75) !important;
+}
