@@ -205,7 +205,7 @@ function RevenueExpenseBarChart({
                 <span className="font-medium text-slate-700">{b.label}</span>
                 <span className={`font-bold ${b.textClass}`}>{rp(b.value)}</span>
               </div>
-              <div className="w-full h-3 rounded-full overflow-hidden glass-kpi-peach rounded-2xl".trim()>
+              <div className="w-full h-3 rounded-full overflow-hidden glass-kpi-peach rounded-2xl">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${b.barClass}`}
                   style={{ width: `${widthPct}%` }}
@@ -324,7 +324,7 @@ export default function OwnerDashboard({
     <main className="glass-canvas text-stone-800 p-3 md:p-5">
       <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-4 md:gap-5 items-start">
         <aside className="glass-sidebar text-stone-100 rounded-3xl p-4 w-full lg:w-60 shrink-0 lg:sticky lg:top-5 shadow-xl">
-          <div className="px-2 pb-4 mb-4 border-b border-white/10 glass-section-audit rounded-2xl".trim()>
+          <div className="px-2 pb-4 mb-4 border-b border-white/10 glass-section-audit rounded-2xl">
             <p className="text-[11px] uppercase tracking-[0.2em] text-orange-300/90 font-semibold">Phinisi Es</p>
             <h2 className="text-base font-bold text-white mt-0.5">Owner Console</h2>
             <p className="text-[11px] text-stone-300/80 mt-0.5">Sudiang, Makassar</p>
@@ -570,7 +570,7 @@ export default function OwnerDashboard({
         </section>
 
         <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3 glass-section-cold rounded-2xl".trim()>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3 glass-section-cold rounded-2xl">
             <div>
               <h2 className="text-base font-bold text-blue-950">Rekapan Stok Es Cold Storage (Owner)</h2>
               <p className="text-slate-500">
@@ -614,7 +614,7 @@ export default function OwnerDashboard({
           </div>
         </section>
         <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3 glass-section-cold rounded-2xl".trim()>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3 glass-section-cold rounded-2xl">
             <div>
               <h2 className="text-base font-bold text-blue-950">Stok Opname Cold Storage (Sisa Fisik Hari Opname)</h2>
               <p className="text-slate-500">
@@ -718,7 +718,7 @@ export default function OwnerDashboard({
         </section>
 
         <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
-          <div className="border-b pb-3 glass-section-plastic rounded-2xl".trim()>
+          <div className="border-b pb-3 glass-section-plastic rounded-2xl">
             <span id="kontrol-plastik" className="block -mt-6 pt-6" /><h2 className="text-lg font-bold text-purple-950">Modul Kontrol Persediaan Plastik (5 kg, 10 kg, 20 kg)</h2>
             <p className="text-xs text-slate-500">
               Pembelian plastik oleh Owner otomatis menghitung ulang Harga Rata-Rata Tertimbang (Weighted Average Cost).
