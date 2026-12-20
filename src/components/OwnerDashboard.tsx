@@ -321,7 +321,33 @@ export default function OwnerDashboard({
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 md:p-8 text-slate-800">
+    <main className="glass-canvas text-stone-800 p-3 md:p-5">
+      <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-4 md:gap-5 items-start">
+        <aside className="glass-sidebar text-stone-100 rounded-3xl p-4 w-full lg:w-60 shrink-0 lg:sticky lg:top-5 shadow-xl">
+          <div className="px-2 pb-4 mb-4 border-b border-white/10">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-orange-300/90 font-semibold">Phinisi Es</p>
+            <h2 className="text-base font-bold text-white mt-0.5">Owner Console</h2>
+            <p className="text-[11px] text-stone-300/80 mt-0.5">Sudiang, Makassar</p>
+          </div>
+          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 text-xs font-medium">
+            <a href="#ringkasan-kas" className="glass-nav-active text-white px-3 py-2.5 rounded-xl whitespace-nowrap">
+              Ringkasan Kas
+            </a>
+            <a href="#laporan-operasional" className="text-stone-200/85 hover:bg-white/10 hover:text-white px-3 py-2.5 rounded-xl transition whitespace-nowrap">
+              Laporan & Filter
+            </a>
+            <a href="#kontrol-plastik" className="text-stone-200/85 hover:bg-white/10 hover:text-white px-3 py-2.5 rounded-xl transition whitespace-nowrap">
+              Kontrol Plastik
+            </a>
+            <a href="#audit-log" className="text-stone-200/85 hover:bg-white/10 hover:text-white px-3 py-2.5 rounded-xl transition whitespace-nowrap">
+              Audit Log
+            </a>
+          </nav>
+          <div className="hidden lg:block mt-5 pt-4 border-t border-white/10 px-2">
+            <p className="text-[11px] text-stone-300/75">Mode tampilan: Warm Glass</p>
+          </div>
+        </aside>
+        <div id="ringkasan-kas" className="flex-1 w-full min-w-0 space-y-5">
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="bg-blue-950 text-white p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -356,7 +382,7 @@ export default function OwnerDashboard({
           </div>
         </header>
         {syncMessage && (
-          <div className="bg-white border border-slate-200 text-slate-800 text-xs px-4 py-3 rounded-xl shadow-sm flex items-center justify-between gap-3">
+          <div className="glass-panel border-white/60 text-slate-800 text-xs px-4 py-3 rounded-xl shadow-sm flex items-center justify-between gap-3">
             <span>{syncMessage}</span>
             <button type="button" onClick={() => setSyncMessage(null)} className="text-slate-400 hover:text-slate-700 font-bold">?</button>
           </div>
@@ -416,7 +442,7 @@ export default function OwnerDashboard({
         <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b pb-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Laporan Keuntungan, Arus Kas & Rekap Operasional</h2>
+              <span id="laporan-operasional" className="block -mt-6 pt-6" /><h2 className="text-lg font-bold text-slate-900">Laporan Keuntungan, Arus Kas & Rekap Operasional</h2>
               <p className="text-xs text-slate-500">Periode Aktif: <strong>{data.range.label}</strong></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -693,7 +719,7 @@ export default function OwnerDashboard({
 
         <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="border-b pb-3">
-            <h2 className="text-lg font-bold text-purple-950">Modul Kontrol Persediaan Plastik (5 kg, 10 kg, 20 kg)</h2>
+            <span id="kontrol-plastik" className="block -mt-6 pt-6" /><h2 className="text-lg font-bold text-purple-950">Modul Kontrol Persediaan Plastik (5 kg, 10 kg, 20 kg)</h2>
             <p className="text-xs text-slate-500">
               Pembelian plastik oleh Owner otomatis menghitung ulang Harga Rata-Rata Tertimbang (Weighted Average Cost).
             </p>
@@ -1230,7 +1256,7 @@ export default function OwnerDashboard({
 
                 <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-            <h2 className="text-base font-bold text-slate-900">Audit Log Perubahan & Pembatalan Sistem</h2>
+            <span id="audit-log" className="block -mt-6 pt-6" /><h2 className="text-base font-bold text-slate-900">Audit Log Perubahan & Pembatalan Sistem</h2>
             <span className="text-xs text-slate-500">Riwayat 7 hari terakhir · Klik tanggal untuk melihat log per hari</span>
           </div>
 
@@ -1547,6 +1573,8 @@ export default function OwnerDashboard({
             );
           })()}
         </section>
+      </div>
+            </div>
       </div>
     </main>
   );
