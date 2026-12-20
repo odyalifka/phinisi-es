@@ -25,69 +25,89 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-
 /* === Warm Glassy Dashboard Theme (Phinisi Es Kristal) === */
 .glass-canvas {
   background:
-    radial-gradient(circle at 10% 15%, rgba(224, 90, 71, 0.24), transparent 42%),
-    radial-gradient(circle at 90% 14%, rgba(245, 166, 128, 0.30), transparent 42%),
-    radial-gradient(circle at 70% 88%, rgba(168, 125, 112, 0.24), transparent 45%),
-    linear-gradient(135deg, #f3e4dd 0%, #ead8d0 52%, #e0cbc2 100%);
+    radial-gradient(circle at 12% 16%, rgba(224, 90, 71, 0.28), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(245, 166, 128, 0.34), transparent 42%),
+    radial-gradient(circle at 72% 88%, rgba(168, 125, 112, 0.28), transparent 46%),
+    linear-gradient(135deg, #f2e1d9 0%, #e7d2c8 52%, #dcc4b9 100%);
   min-height: 100vh;
 }
 
 .glass-sidebar {
-  background: rgba(36, 25, 24, 0.92);
+  background: rgba(36, 25, 24, 0.94) !important;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.glass-panel {
-  background: rgba(255, 246, 242, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 12px 30px -14px rgba(58, 35, 30, 0.16);
-}
-
-.glass-kpi-rose {
-  background: linear-gradient(145deg, rgba(255, 224, 218, 0.82), rgba(248, 198, 190, 0.68));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-}
-
-.glass-kpi-peach {
-  background: linear-gradient(145deg, rgba(255, 236, 210, 0.84), rgba(247, 212, 178, 0.68));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-}
-
-.glass-kpi-sand {
-  background: linear-gradient(145deg, rgba(246, 226, 216, 0.84), rgba(232, 204, 192, 0.68));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-}
-
-.glass-kpi-mocha {
-  background: linear-gradient(145deg, rgba(236, 224, 220, 0.85), rgba(216, 198, 193, 0.70));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 .glass-hero-coral {
-  background: linear-gradient(135deg, rgba(224, 90, 71, 0.96) 0%, rgba(190, 62, 47, 0.94) 100%);
+  background: linear-gradient(135deg, rgba(224, 90, 71, 0.96) 0%, rgba(186, 58, 44, 0.95) 100%) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
   box-shadow: 0 16px 34px -14px rgba(168, 48, 34, 0.42);
 }
 
+.glass-panel {
+  background: rgba(253, 244, 239, 0.76) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 0 12px 28px -14px rgba(58, 35, 30, 0.16);
+}
+
+.glass-kpi-rose {
+  background: linear-gradient(145deg, rgba(255, 214, 206, 0.88), rgba(244, 179, 169, 0.74)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+}
+
+.glass-kpi-peach {
+  background: linear-gradient(145deg, rgba(255, 228, 196, 0.90), rgba(245, 196, 154, 0.76)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+}
+
+.glass-kpi-sand {
+  background: linear-gradient(145deg, rgba(244, 215, 200, 0.90), rgba(226, 188, 170, 0.76)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+}
+
+.glass-kpi-mocha {
+  background: linear-gradient(145deg, rgba(232, 214, 208, 0.90), rgba(206, 183, 176, 0.78)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+}
+
+.glass-section-cold {
+  background: linear-gradient(150deg, rgba(238, 244, 248, 0.84), rgba(216, 229, 238, 0.72)) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+}
+
+.glass-section-plastic {
+  background: linear-gradient(150deg, rgba(245, 238, 252, 0.86), rgba(227, 214, 244, 0.74)) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+}
+
+.glass-section-audit {
+  background: linear-gradient(150deg, rgba(236, 233, 229, 0.88), rgba(215, 210, 205, 0.76)) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+}
+
 .glass-nav-active {
-  background: linear-gradient(135deg, #e05a47 0%, #c94635 100%);
+  background: linear-gradient(135deg, #e05a47 0%, #c94635 100%) !important;
   box-shadow: 0 6px 16px -6px rgba(224, 90, 71, 0.55);
 }
