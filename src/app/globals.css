@@ -29,39 +29,62 @@ body {
 /* === Warm Glassy Dashboard Theme (Phinisi Es Kristal) === */
 .glass-canvas {
   background:
-    radial-gradient(circle at 12% 18%, rgba(224, 90, 71, 0.16), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(245, 180, 148, 0.24), transparent 40%),
-    radial-gradient(circle at 75% 85%, rgba(196, 165, 152, 0.22), transparent 45%),
-    linear-gradient(135deg, #f6ece7 0%, #efe5e0 52%, #e7dcd6 100%);
+    radial-gradient(circle at 10% 15%, rgba(224, 90, 71, 0.24), transparent 42%),
+    radial-gradient(circle at 90% 14%, rgba(245, 166, 128, 0.30), transparent 42%),
+    radial-gradient(circle at 70% 88%, rgba(168, 125, 112, 0.24), transparent 45%),
+    linear-gradient(135deg, #f3e4dd 0%, #ead8d0 52%, #e0cbc2 100%);
   min-height: 100vh;
 }
 
 .glass-sidebar {
-  background: rgba(36, 25, 24, 0.9);
+  background: rgba(36, 25, 24, 0.92);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .glass-panel {
-  background: rgba(255, 251, 249, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 10px 30px -12px rgba(58, 35, 30, 0.12);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  background: rgba(255, 246, 242, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 12px 30px -14px rgba(58, 35, 30, 0.16);
 }
 
-.glass-panel:hover {
-  box-shadow: 0 14px 34px -12px rgba(58, 35, 30, 0.18);
+.glass-kpi-rose {
+  background: linear-gradient(145deg, rgba(255, 224, 218, 0.82), rgba(248, 198, 190, 0.68));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+.glass-kpi-peach {
+  background: linear-gradient(145deg, rgba(255, 236, 210, 0.84), rgba(247, 212, 178, 0.68));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+.glass-kpi-sand {
+  background: linear-gradient(145deg, rgba(246, 226, 216, 0.84), rgba(232, 204, 192, 0.68));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+.glass-kpi-mocha {
+  background: linear-gradient(145deg, rgba(236, 224, 220, 0.85), rgba(216, 198, 193, 0.70));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
 }
 
 .glass-hero-coral {
-  background: linear-gradient(135deg, rgba(224, 90, 71, 0.95) 0%, rgba(203, 72, 56, 0.92) 100%);
+  background: linear-gradient(135deg, rgba(224, 90, 71, 0.96) 0%, rgba(190, 62, 47, 0.94) 100%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 14px 32px -12px rgba(176, 52, 38, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 16px 34px -14px rgba(168, 48, 34, 0.42);
 }
 
 .glass-nav-active {

@@ -349,7 +349,7 @@ export default function OwnerDashboard({
         </aside>
         <div id="ringkasan-kas" className="flex-1 w-full min-w-0 space-y-5">
       <div className="max-w-7xl mx-auto space-y-6">
-        <header className="bg-blue-950 text-white p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <header className="glass-hero-coral text-white rounded-3xl p-5 md:p-6 shadow-lg">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Sistem Operasional & Keuangan Phinisi Es Kristal</h1>
             <p className="text-blue-200 text-sm">Panel Pengawasan Penuh Owner - Laba Rugi, Arus Kas, Kontrol Plastik & Audit Trail</p>
