@@ -112,7 +112,6 @@ body {
   box-shadow: 0 6px 16px -6px rgba(224, 90, 71, 0.55);
 }
 
-
 /* === Card Glassy Sweep === */
 .glass-canvas :not(.glass-sidebar):not(.glass-sidebar *)[class*="border-slate-200"],
 .glass-canvas :not(.glass-sidebar):not(.glass-sidebar *).rounded-xl.shadow-sm {
@@ -122,13 +121,6 @@ body {
   border-color: rgba(255, 255, 255, 0.75) !important;
 }
 
-.glass-sidebar,
-.glass-sidebar > div:first-child {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
 .glass-sidebar {
   background: rgba(36, 25, 24, 0.94) !important;
   backdrop-filter: blur(18px) !important;
@@ -136,135 +128,10 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
-.glass-canvas [data-card="audit-log"],
-.glass-canvas [data-card="audit-log"] > div {
-  background: linear-gradient(155deg, rgba(235, 227, 223, 0.90), rgba(212, 202, 197, 0.78)) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-color: rgba(255, 255, 255, 0.75) !important;
-}
-import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-/* === Warm Glassy Dashboard Theme (Phinisi Es Kristal) === */
-.glass-canvas {
-  background:
-    radial-gradient(circle at 12% 16%, rgba(224, 90, 71, 0.28), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(245, 166, 128, 0.34), transparent 42%),
-    radial-gradient(circle at 72% 88%, rgba(168, 125, 112, 0.28), transparent 46%),
-    linear-gradient(135deg, #f2e1d9 0%, #e7d2c8 52%, #dcc4b9 100%);
-  min-height: 100vh;
-}
-
-.glass-sidebar {
-  background: rgba(36, 25, 24, 0.94) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-}
-
-.glass-hero-coral {
-  background: linear-gradient(135deg, rgba(224, 90, 71, 0.96) 0%, rgba(186, 58, 44, 0.95) 100%) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.32) !important;
-  box-shadow: 0 16px 34px -14px rgba(168, 48, 34, 0.42);
-}
-
-.glass-panel {
-  background: rgba(253, 244, 239, 0.76) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-  box-shadow: 0 12px 28px -14px rgba(58, 35, 30, 0.16);
-}
-
-.glass-kpi-rose {
-  background: linear-gradient(145deg, rgba(255, 214, 206, 0.88), rgba(244, 179, 169, 0.74)) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.75) !important;
-}
-
-.glass-kpi-peach {
-  background: linear-gradient(145deg, rgba(255, 228, 196, 0.90), rgba(245, 196, 154, 0.76)) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.75) !important;
-}
-
-.glass-kpi-sand {
-  background: linear-gradient(145deg, rgba(244, 215, 200, 0.90), rgba(226, 188, 170, 0.76)) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.75) !important;
-}
-
-.glass-kpi-mocha {
-  background: linear-gradient(145deg, rgba(232, 214, 208, 0.90), rgba(206, 183, 176, 0.78)) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.75) !important;
-}
-
-.glass-section-cold {
-  background: linear-gradient(150deg, rgba(238, 244, 248, 0.84), rgba(216, 229, 238, 0.72)) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-}
-
-.glass-section-plastic {
-  background: linear-gradient(150deg, rgba(245, 238, 252, 0.86), rgba(227, 214, 244, 0.74)) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-}
-
-.glass-section-audit {
-  background: linear-gradient(150deg, rgba(236, 233, 229, 0.88), rgba(215, 210, 205, 0.76)) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-}
-
-.glass-nav-active {
-  background: linear-gradient(135deg, #e05a47 0%, #c94635 100%) !important;
-  box-shadow: 0 6px 16px -6px rgba(224, 90, 71, 0.55);
-}
-
-
-/* === Card Glassy Sweep === */
-.glass-canvas [class*="border-slate-200"],
-.glass-canvas .rounded-xl.shadow-sm {
-  background: linear-gradient(155deg, rgba(255, 247, 243, 0.84), rgba(242, 227, 220, 0.72)) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-color: rgba(255, 255, 255, 0.75) !important;
+.glass-sidebar > div:first-child {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .glass-canvas [data-card="audit-log"],
