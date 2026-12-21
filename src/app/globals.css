@@ -141,3 +141,18 @@ body {
   -webkit-backdrop-filter: blur(14px);
   border-color: rgba(255, 255, 255, 0.75) !important;
 }
+
+
+/* === Warm Glass Typography Contrast === */
+.glass-canvas :not(.glass-sidebar):not(.glass-sidebar *) .text-slate-400,
+.glass-canvas :not(.glass-sidebar):not(.glass-sidebar *) .text-slate-500 {
+  color: #44403c !important;
+}
+
+.glass-canvas :not(.glass-sidebar):not(.glass-sidebar *) .text-slate-600 {
+  color: #292524 !important;
+}
+
+.glass-canvas :not(.glass-sidebar):not(.glass-sidebar *) .text-slate-900 {
+  color: #1c1917 !important;
+}
