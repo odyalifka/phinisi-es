@@ -327,7 +327,7 @@ export default function OwnerDashboard({
           <div className="px-2 pb-4 mb-4 border-b border-white/10 glass-section-audit rounded-2xl">
             <p className="text-[11px] uppercase tracking-[0.2em] text-orange-300/90 font-semibold">Phinisi Es</p>
             <h2 className="text-base font-bold text-white mt-0.5">Owner Console</h2>
-            <p className="text-[11px] text-stone-300/80 mt-0.5">Sudiang, Makassar</p>
+            <p className="text-[11px] text-stone-200 mt-0.5">Sudiang, Makassar</p>
           </div>
           <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 text-xs font-medium">
             <a href="#ringkasan-kas" className="glass-nav-active text-white px-3 py-2.5 rounded-xl whitespace-nowrap">
